@@ -119,6 +119,7 @@ svg { fill: currentColor; }
 }
 body.drawing .page canvas.ink { pointer-events: auto; cursor: crosshair; }
 body.drawing.tool-eraser .page canvas.ink { cursor: cell; }
+body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 
 .tool-panel {
     position: fixed; top: 86px; right: 20px; z-index: 55; width: 240px;
@@ -134,6 +135,8 @@ body.drawing.tool-eraser .page canvas.ink { cursor: cell; }
 .tool-row + .tool-label { margin-top: 14px; }
 .tool-swatches + .tool-label { margin-top: 12px; }
 .tool-swatches { display: flex; gap: 6px; padding: 0 6px 4px; }
+/* The fading pen has one more colour than the others, so this row wraps */
+.tool-swatches.wrap { flex-wrap: wrap; }
 .swatch {
     width: 26px; height: 26px; border-radius: 8px; padding: 0; cursor: pointer;
     border: 2px solid rgba(255, 255, 255, .18); transition: transform .15s, border-color .2s;
@@ -487,11 +490,14 @@ body.dragging .drop-hint { display: flex; }
     <div class="tool-label">Tools</div>
     <div class="tool-row">
         <button class="icon-btn sm" id="toolPen" title="Pen" aria-label="Pen" aria-pressed="true" data-icon="pen"></button>
+        <button class="icon-btn sm" id="toolDisappearing" title="Disappearing pen — ink fades away after a few seconds" aria-label="Disappearing pen" aria-pressed="false" data-icon="penFade"></button>
         <button class="icon-btn sm" id="toolHighlighter" title="Highlighter" aria-label="Highlighter" aria-pressed="false" data-icon="highlighter"></button>
         <button class="icon-btn sm" id="toolEraser" title="Eraser" aria-label="Eraser" aria-pressed="false" data-icon="eraser"></button>
     </div>
     <div class="tool-label">Pen colour</div>
     <div class="tool-swatches" id="penSwatches"></div>
+    <div class="tool-label">Disappearing pen colour</div>
+    <div class="tool-swatches wrap" id="disappearingSwatches"></div>
     <div class="tool-label">Highlighter colour</div>
     <div class="tool-swatches" id="highlighterSwatches"></div>
     <div class="tool-actions">
@@ -528,6 +534,7 @@ const ICONS = {
     volume: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z',
     doc: 'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z',
     pen: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+    penFade: 'M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83zM13.5 9.5 4.75 18.25V21H7.5l8.75-8.75-2.75-2.75zM2.6 15.4a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM5.2 20.25a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM8.35 17.35a.55.55 0 1 1 0 1.1.55.55 0 0 1 0-1.1z',
     highlighter: 'M17.75 7 14 3.25l-10 10V17h3.75l10-10zM5 18h14v2H5z',
     eraser: 'M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4.008 4.008 0 0 1-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l10.6-10.6c.79-.78 2.05-.78 2.83 0M4.22 15.58l3.54 3.53c.78.79 2.04.79 2.83 0l3.53-3.53-4.95-4.95-4.95 4.95z',
     undo: 'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
@@ -1312,11 +1319,24 @@ async function renderPdf() {
 // ---------- Drawing over the page (session only) ----------
 const PEN_COLORS = ['#e5484d', '#2f6bff', '#1f9e63', '#20242e'];
 const HIGHLIGHT_COLORS = ['#ffe45c', '#8bf08b', '#ff9dd1', '#8fd3ff'];
+// The disappearing pen also gets a soft "glow" ink, which looks like it is
+// evaporating as it fades out.
+const FADE_COLORS = ['#e5484d', '#2f6bff', '#1f9e63', '#20242e', '#b46bff'];
 const inkTools = {
     pen:         { width: 0.0028, alpha: 1,    colors: PEN_COLORS,       color: PEN_COLORS[0] },
+    disappearing: { width: 0.0028, alpha: 1,   colors: FADE_COLORS,      color: FADE_COLORS[0] },
     highlighter: { width: 0.034,  alpha: 0.32, colors: HIGHLIGHT_COLORS, color: HIGHLIGHT_COLORS[0] },
     eraser:      { width: 0.03,   alpha: 1,    colors: [],               color: null }
 };
+// How long disappearing ink stays fully visible, and how long it then takes to
+// fade out of existence (milliseconds). Total life = FADE_DELAY + FADE_TIME.
+const FADE_DELAY = 2600;
+const FADE_TIME = 1400;
+const FADE_LIFE = FADE_DELAY + FADE_TIME;
+// The fade always travels from the origin of a stroke to its newest end over at
+// least this long, so a quickly drawn line still visibly dissolves from where it
+// started instead of blinking out all at once.
+const FADE_TRAVEL = 420;
 let inkTool = 'pen';
 const inkDocs = new Map(); // pdfId -> Map(pageNumber -> { strokes, trash })
 
@@ -1364,6 +1384,127 @@ function strokeTouched(s, p, w, h, threshold) {
     return false;
 }
 
+// ---------- Disappearing pen ----------
+// A disappearing stroke ages from its origin outward. Every point carries the
+// fraction of the way along the stroke at which it was drawn, so the fade front
+// sweeps from the first touch to the newest end regardless of how fast or how
+// slowly the line was written. The ink therefore looks like it is being wiped
+// away from where it started, which is what makes the pen feel alive on a page.
+const isFading = s => s.tool === 'disappearing';
+
+// Fade clock for one point: negative while fully visible, 0-1 while fading,
+// 1+ once that part has evaporated.
+function pointFade(s, i, now) {
+    if (!s.bornAt) return -1;                 // still under the pointer
+    const t = s.ages ? s.ages[i] : 0;
+    const age = now - s.bornAt - t * FADE_TRAVEL;
+    if (age <= FADE_DELAY) return -1;
+    return (age - FADE_DELAY) / FADE_TIME;
+}
+
+// Trace the polyline exactly as the original renderer did, so ink never
+// changes shape as it fades.
+function traceStroke(ctx, s, w, h) {
+    const pts = s.points;
+    ctx.beginPath();
+    if (pts.length === 1) {
+        const p = pts[0];
+        ctx.moveTo(p[0] * w, p[1] * h);
+        ctx.lineTo(p[0] * w, p[1] * h);
+        return;
+    }
+    ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+    for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        ctx.quadraticCurveTo(a[0] * w, a[1] * h, (a[0] + b[0]) / 2 * w, (a[1] + b[1]) / 2 * h);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0] * w, last[1] * h);
+}
+
+// Fast path: ordinary pen and highlighter ink, drawn exactly as before.
+function drawSolidStroke(ctx, s, w, h) {
+    ctx.globalAlpha = s.alpha;
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.lineWidth = inkWidth(s, w);
+    if (s.points.length === 1) {
+        const p = s.points[0];
+        ctx.beginPath();
+        ctx.arc(p[0] * w, p[1] * h, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+    }
+    traceStroke(ctx, s, w, h);
+    ctx.stroke();
+}
+
+// Draw the run of a stroke that starts at point `a` and ends at point `b`
+// (b >= a), using the same quadratic smoothing as traceStroke. Adjacent runs
+// meet on a shared midpoint, so a stroke split into bands never shows a seam.
+function strokeRun(ctx, pts, w, h, a, b) {
+    const n = pts.length;
+    ctx.beginPath();
+    if (a === 0) ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+    else {
+        const p = pts[a - 1], q = pts[a];
+        ctx.moveTo((p[0] + q[0]) / 2 * w, (p[1] + q[1]) / 2 * h);
+    }
+    for (let k = a; k <= b; k++) {
+        if (k === n - 1) { ctx.lineTo(pts[k][0] * w, pts[k][1] * h); break; }
+        const p = pts[k], q = pts[k + 1];
+        ctx.quadraticCurveTo(p[0] * w, p[1] * h, (p[0] + q[0]) / 2 * w, (p[1] + q[1]) / 2 * h);
+    }
+    ctx.stroke();
+}
+
+// Disappearing ink: split the stroke into runs of similar opacity and draw each
+// run once. Ink also thins out as it goes, so it looks like it is evaporating
+// rather than simply dimming.
+function drawFadingStroke(ctx, s, w, h, now) {
+    const pts = s.points, n = pts.length;
+    const base = inkWidth(s, w);
+    ctx.strokeStyle = s.color;
+
+    if (n === 1) {
+        const f = pointFade(s, 0, now);
+        if (f >= 1) return;
+        const k = f < 0 ? 1 : 1 - f;
+        ctx.globalAlpha = s.alpha * k;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(pts[0][0] * w, pts[0][1] * h, base * (0.6 + 0.4 * k) / 2, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+    }
+
+    const STEPS = 16; // 16 opacity bands: smooth to the eye, cheap to draw
+    const bandOf = i => {
+        const f = pointFade(s, i, now);
+        return f < 0 ? STEPS : Math.round((1 - f) * STEPS);
+    };
+    const lastSeg = n - 2;
+    let a = 0;
+    while (a <= lastSeg) {
+        const band = bandOf(a);
+        if (band <= 0) { a++; continue; }           // this part has evaporated
+        let b = a;
+        while (b < lastSeg && bandOf(b + 1) === band) b++;
+        const k = band / STEPS;
+        ctx.globalAlpha = s.alpha * k;
+        ctx.lineWidth = Math.max(0.6, base * (0.6 + 0.4 * k));
+        strokeRun(ctx, pts, w, h, a, b);
+        a = b + 1;
+    }
+}
+
+function strokeAlive(s, now) {
+    // The stroke under the pointer is never retired, however long it takes to
+    // draw: it starts its clock only once the pen is lifted.
+    if (s === activeStroke || !s.bornAt) return true;
+    return !isFading(s) || now < s.bornAt + FADE_LIFE + FADE_TRAVEL;
+}
+
 function drawInk(canvas, num) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
@@ -1371,28 +1512,27 @@ function drawInk(canvas, num) {
     const page = inkPage(currentPdfId, num);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    page.strokes.forEach(s => {
-        if (!s.points.length) return;
-        ctx.globalAlpha = s.alpha;
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = inkWidth(s, w);
-        ctx.beginPath();
-        if (s.points.length === 1) {
-            const p = s.points[0];
-            ctx.arc(p[0] * w, p[1] * h, ctx.lineWidth / 2, 0, Math.PI * 2);
-            ctx.fillStyle = s.color;
-            ctx.fill();
-            return;
+    const now = Date.now();
+    let alive = 0;
+    for (let i = 0; i < page.strokes.length; i++) {
+        const s = page.strokes[i];
+        if (!s.points.length) continue;
+        if (!strokeAlive(s, now)) continue; // evaporated
+        alive++;
+        if (isFading(s)) drawFadingStroke(ctx, s, w, h, now);
+        else drawSolidStroke(ctx, s, w, h);
+    }
+    // Evaporated ink is gone for good, so forget it. Undo records point at
+    // stroke objects, so dropping one simply makes its undo a no-op.
+    if (alive !== page.strokes.length) {
+        page.strokes = page.strokes.filter(s => strokeAlive(s, now));
+        // Drop "add" records whose ink has evaporated: they can only ever undo
+        // nothing, so keeping them would just let the history grow forever.
+        const live = new Set(page.strokes);
+        if (page.trash.some(r => r.kind === 'add' && !live.has(r.stroke))) {
+            page.trash = page.trash.filter(r => r.kind !== 'add' || live.has(r.stroke));
         }
-        ctx.moveTo(s.points[0][0] * w, s.points[0][1] * h);
-        for (let i = 1; i < s.points.length - 1; i++) {
-            const a = s.points[i], b = s.points[i + 1];
-            ctx.quadraticCurveTo(a[0] * w, a[1] * h, (a[0] + b[0]) / 2 * w, (a[1] + b[1]) / 2 * h);
-        }
-        const last = s.points[s.points.length - 1];
-        ctx.lineTo(last[0] * w, last[1] * h);
-        ctx.stroke();
-    });
+    }
     ctx.globalAlpha = 1;
 }
 
@@ -1449,10 +1589,19 @@ function onInkDown(e) {
         tool: inkTool, color: tool.color, alpha: tool.alpha,
         width: tool.width, points: [normPoint(e, rect)]
     };
+    if (inkTool === 'disappearing') {
+        // `ages` holds how far along the stroke each point is (0 at the origin,
+        // 1 at the newest end). The fade sweeps along that value, so the ink
+        // always dissolves from where the pen first touched down.
+        activeStroke.bornAt = 0;          // stamped when the pen is lifted
+        activeStroke.ages = [0];
+        activeStroke.agesRaw = [Date.now()];
+    }
     page.strokes.push(activeStroke);
-    page.trash.push({ kind: 'add' });
+    page.trash.push({ kind: 'add', stroke: activeStroke });
     activeInk = canvas; activeNum = num;
     drawInk(canvas, num);
+    if (activeStroke.ages) { fadePages.add(num); kickFadeLoop(); }
 }
 
 function onInkMove(e) {
@@ -1474,14 +1623,29 @@ function onInkMove(e) {
     // Skip points that are too close to keep strokes light
     if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 0.0015) return;
     activeStroke.points.push(pt);
+    if (activeStroke.ages) activeStroke.agesRaw.push(Date.now());
     drawInk(activeInk, activeNum);
 }
 
 function onInkUp() {
+    // A disappearing stroke starts ageing only once the pen is lifted, so a
+    // slow, careful line never fades out from under the pointer. Its points are
+    // then ranked by when they were written, which spreads the fade along the
+    // line even if the whole stroke was drawn in a fraction of a second.
+    if (activeStroke && activeStroke.ages) {
+        const s = activeStroke;
+        s.bornAt = Date.now();
+        const raw = s.agesRaw || [];
+        const min = raw.length ? Math.min(...raw) : 0;
+        const span = raw.length ? Math.max(Math.max(...raw) - min, 1) : 1;
+        s.ages = raw.map(t => (t - min) / span);
+        delete s.agesRaw;
+    }
     activeStroke = null;
     activeInk = null;
     lastErasePoint = null;
     activeNum = null;
+    kickFadeLoop();
 }
 
 function undoInk() {
@@ -1492,9 +1656,23 @@ function undoInk() {
         const page = pages.get(num);
         if (!page || !page.trash.length) return;
         const rec = page.trash.pop();
-        if (rec.kind === 'add') page.strokes.pop();
-        else if (rec.kind === 'erase') page.strokes.splice(rec.index, 0, rec.stroke);
-        else if (rec.kind === 'clear') page.strokes = rec.strokes;
+        // Work by stroke identity rather than by position: disappearing ink can
+        // remove itself from the array while the user is still drawing, so an
+        // index recorded earlier may no longer point at the right stroke.
+        if (rec.kind === 'add') {
+            if (rec.stroke) {
+                const i = page.strokes.indexOf(rec.stroke);
+                if (i >= 0) page.strokes.splice(i, 1);
+            } else {
+                page.strokes.pop();
+            }
+        } else if (rec.kind === 'erase') {
+            if (!page.strokes.includes(rec.stroke)) {
+                page.strokes.splice(Math.min(rec.index, page.strokes.length), 0, rec.stroke);
+            }
+        } else if (rec.kind === 'clear') {
+            page.strokes = rec.strokes.filter(s => strokeAlive(s, Date.now()));
+        }
         const c = inkCanvasFor(num);
         if (c) drawInk(c, num);
         did = true;
@@ -1535,11 +1713,13 @@ function buildSwatches(el, colors, tool) {
 function setInkTool(tool) {
     inkTool = tool;
     document.body.classList.toggle('tool-eraser', tool === 'eraser');
-    [['pen', 'toolPen'], ['highlighter', 'toolHighlighter'], ['eraser', 'toolEraser']].forEach(([t, id]) => {
+    document.body.classList.toggle('tool-disappearing', tool === 'disappearing');
+    [['pen', 'toolPen'], ['disappearing', 'toolDisappearing'], ['highlighter', 'toolHighlighter'], ['eraser', 'toolEraser']].forEach(([t, id]) => {
         $(id).classList.toggle('active', t === tool);
         $(id).setAttribute('aria-pressed', String(t === tool));
     });
     $('penSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.pen.color));
+    $('disappearingSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.disappearing.color));
     $('highlighterSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.highlighter.color));
 }
 
@@ -1549,13 +1729,54 @@ function setToolPanel(open) {
     $('drawBtn').setAttribute('aria-pressed', String(open));
     document.body.classList.toggle('drawing', open);
     if (open) setInkTool(inkTool);
+    kickFadeLoop();
+}
+
+// ---------- Animating the disappearing ink ----------
+// Nothing else repaints the overlay canvases on its own, so while disappearing
+// ink is on screen a requestAnimationFrame loop redraws the pages that hold it.
+// The loop stops as soon as that ink has fully evaporated (after one last pass
+// to clear the pixels), so the reader behaves exactly as before when this pen
+// is not in use and costs nothing while idle.
+let fadeFrame = 0;
+let fadePages = new Set();   // pages painted on the previous frame
+
+const hasFadingInk = (num, now) =>
+    inkPage(currentPdfId, num).strokes.some(s => isFading(s) && strokeAlive(s, now));
+
+function kickFadeLoop() {
+    if (fadeFrame) return;
+    fadeFrame = requestAnimationFrame(fadeTick);
+}
+
+function fadeTick() {
+    fadeFrame = 0;
+    if (!pdfDoc) { fadePages.clear(); return; }
+    const now = Date.now();
+    // Repaint every page that had fading ink last frame plus any that has it
+    // now, so a page whose ink just died still gets cleared.
+    const pages = new Set(fadePages);
+    document.querySelectorAll('.page[data-page] canvas.ink').forEach(c => {
+        if (hasFadingInk(+c.dataset.page, now)) pages.add(+c.dataset.page);
+    });
+    const still = new Set();
+    pages.forEach(num => {
+        const canvas = inkCanvasFor(num);
+        if (canvas) drawInk(canvas, num);
+        if (hasFadingInk(num, now)) still.add(num);
+    });
+    fadePages = still;
+    if (still.size) fadeFrame = requestAnimationFrame(fadeTick);
 }
 
 $('penSwatches').addEventListener('pointerdown', e => e.stopPropagation());
+$('disappearingSwatches').addEventListener('pointerdown', e => e.stopPropagation());
 buildSwatches($('penSwatches'), PEN_COLORS, 'pen');
+buildSwatches($('disappearingSwatches'), FADE_COLORS, 'disappearing');
 buildSwatches($('highlighterSwatches'), HIGHLIGHT_COLORS, 'highlighter');
 setInkTool('pen');
 $('toolPen').addEventListener('click', () => setInkTool('pen'));
+$('toolDisappearing').addEventListener('click', () => setInkTool('disappearing'));
 $('toolHighlighter').addEventListener('click', () => setInkTool('highlighter'));
 $('toolEraser').addEventListener('click', () => setInkTool('eraser'));
 $('inkUndo').addEventListener('click', undoInk);
