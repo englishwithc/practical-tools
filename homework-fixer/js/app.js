@@ -320,8 +320,6 @@ async function createImageWorkspace(item, host) {
     </div>`;
 
   const prevUrl = URL.createObjectURL(item.file);
-  const prev = $('<img>');
-  // Use DOM creation to avoid injecting the object URL into HTML.
   const imgEl = document.createElement('img');
   imgEl.src = prevUrl;
   imgEl.alt = `Preview of ${item.file.name}`;
