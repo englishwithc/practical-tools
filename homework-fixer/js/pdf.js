@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFDict, degrees, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist';
 import {
   $, $$, clamp, fmtBytes, escapeHtml, safeFilename, withExt,
@@ -20,7 +20,6 @@ async function ensureWorker() {
       const blobUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
       pdfjs.GlobalWorkerOptions.workerSrc = blobUrl;
     } catch {
-      // Most browsers allow pdf.js's CDN worker fallback; this is a safety net.
       pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
     }
   })();
@@ -324,7 +323,7 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
         <p class="card-note" id="exportSummary"></p>
         <div class="row">
           <button class="btn btn-primary" id="exportPdfBtn" type="button">Build &amp; download PDF</button>
-          <button class="btn btn-ghost" id="quickCleanBtn" type="button" title="Strip metadata and active content, keep all pages and text, using default settings">Quick clean</button>
+          <button class="btn btn-ghost" id="quickCleanBtn" type="button" title="Strip metadata and active content, keep your current page selection, using default settings">Quick clean</button>
         </div>
         <p class="hint">Large files and high DPI can take a while. The page may pause while the browser works.</p>
         <div class="output-box" id="pdfOutput" hidden></div>
@@ -364,7 +363,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     if (onRemove) onRemove();
   });
 
-  // Settings binding
   $$('[data-set]', root).forEach((input) => {
     input.addEventListener('input', () => {
       const key = input.dataset.set;
@@ -397,7 +395,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
   refs.dpi.addEventListener('input', () => { refs.dpiLabel.textContent = refs.dpi.value; });
   refs.quality.addEventListener('input', () => { refs.qualityLabel.textContent = Math.round(refs.quality.value * 100); });
 
-  // Thumbnail queue
   const thumbQueue = [];
   let activeThumbs = 0;
   const thumbObserver = 'IntersectionObserver' in window
@@ -425,8 +422,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
 
   function scheduleVisibleThumbs() {
     $$('.page-card', refs.grid).forEach((card) => {
-      if (card.dataset.thumbscheduled) return;
-      card.dataset.thumbscheduled = '1';
       if (thumbObserver) thumbObserver.observe(card);
       else thumbQueue.push(card);
     });
@@ -553,7 +548,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
 
   function rotatePage(entry) {
     entry.rotation = (entry.rotation + 90) % 360;
-    // Preserve marks relative to the visible page.
     for (const m of entry.marks) {
       const { x, y, w, h } = m;
       m.x = clamp(1 - (y + h), 0, 1);
@@ -586,7 +580,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     return bits.join(' · ');
   }
 
-  // Bulk actions
   $$('[data-bulk]', root).forEach((b) => b.addEventListener('click', () => {
     const action = b.dataset.bulk;
     if (action === 'all') state.pages.forEach((p) => { p.selected = true; });
@@ -599,7 +592,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     updateSummary();
   }));
 
-  // Page marker editor
   let markerDialog = null;
   async function openMarker(entry, card) {
     if (!markerDialog) {
@@ -709,7 +701,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     $('[data-close]', markerDialog).addEventListener('click', () => markerDialog.close());
     $('[data-cancel]', markerDialog).addEventListener('click', () => markerDialog.close());
 
-    // Drawing
     let drag = null;
     let ghost = null;
     layer.onpointerdown = (ev) => {
@@ -763,7 +754,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     markerDialog.showModal();
   }
 
-  // Answer-key scan
   $('#scanBtn', root).addEventListener('click', async () => {
     const raw = $('#kwInput', root).value.trim();
     const keywords = raw.split(',').map((s) => s.trim()).filter(Boolean);
@@ -847,7 +837,6 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
     return `${start > 0 ? '…' : ''}${text.slice(start, start + 200).trim()}…`;
   }
 
-  // Export
   refs.exportBtn.addEventListener('click', () => runExport(false));
   refs.quickBtn.addEventListener('click', () => runExport(true));
 
@@ -861,8 +850,9 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
       state.settings.pageSize = 'keep';
       state.settings.filename = `${base}-clean.pdf`;
       refs.filename.value = state.settings.filename;
-      state.pages.forEach((p) => { p.deleted = false; });
-      renderGrid();
+      refs.namePreview.textContent = state.settings.filename;
+      updateSummary();
+      toast('Quick clean keeps your current page selection and removes metadata only.', 'info');
     }
     const filename = withExt(refs.filename.value.trim() || state.settings.filename, 'pdf');
     if (!filename.toLowerCase().endsWith('.pdf')) return toast('Filename must end in .pdf');
@@ -908,7 +898,7 @@ export async function createPdfWorkspace(file, { onRemove, onExported } = {}) {
 
   renderGrid();
   updateSummary();
-  if ('IntersectionObserver' in window) setTab('inspect');
+  setTab('inspect');
 
   return {
     el: root,
@@ -950,10 +940,35 @@ async function canvasFromViewport(page, viewport, dpr = 1) {
   return canvas;
 }
 
+/* CanvasRenderingContext2D.filter is missing in older Safari. Without a
+   fallback the blur mark renders as nothing, leaving the region legible. */
+function supportsCanvasFilter(ctx) {
+  return typeof ctx.filter === 'string';
+}
+
+function pixelateRegion(ctx, source, x, y, w, h, block) {
+  const sw = Math.max(1, Math.floor(w));
+  const sh = Math.max(1, Math.floor(h));
+  const tw = Math.max(1, Math.round(sw / block));
+  const th = Math.max(1, Math.round(sh / block));
+  const tmp = document.createElement('canvas');
+  tmp.width = tw;
+  tmp.height = th;
+  const tctx = tmp.getContext('2d');
+  tctx.imageSmoothingEnabled = true;
+  tctx.drawImage(source, x, y, sw, sh, 0, 0, tw, th);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, tw, th, x, y, sw, sh);
+  ctx.imageSmoothingEnabled = true;
+  ctx.restore();
+}
+
 function applyMarksToCanvas(canvas, marks) {
   const w = canvas.width;
   const h = canvas.height;
   const ctx = canvas.getContext('2d');
+  const canFilter = supportsCanvasFilter(ctx);
   for (const m of marks) {
     const x = m.x * w;
     const y = m.y * h;
@@ -971,6 +986,10 @@ function applyMarksToCanvas(canvas, marks) {
       ctx.fillRect(x, y, mw, mh);
       ctx.restore();
     } else if (m.type === 'blur') {
+      if (!canFilter) {
+        pixelateRegion(ctx, canvas, x, y, mw, mh, Math.max(6, Math.round(w / 120)));
+        continue;
+      }
       const pad = Math.max(4, Math.round(w / 180));
       const sx = Math.max(0, Math.floor(x) - pad);
       const sy = Math.max(0, Math.floor(y) - pad);
@@ -1055,7 +1074,6 @@ async function detectCropBox(page, marginPt) {
   const w = right - x;
   const h = bottom - y;
   if (w < 20 || h < 20) return null;
-  // Convert from top-left screen coords to bottom-left PDF coords.
   return {
     x: x / scale,
     y: (canvas.height - bottom) / scale,
@@ -1064,8 +1082,12 @@ async function detectCropBox(page, marginPt) {
   };
 }
 
-function stripPageNode(page) {
-  for (const key of ['Annots', 'AA', 'Metadata', 'PieceInfo', 'Thumb', 'B', 'Dur', 'Trans']) {
+/* Applied to SOURCE pages before copying. Anything removed here is never
+   pulled into the output, so annotation text cannot survive as orphans. */
+function stripPageNode(page, { keepAnnotations = false } = {}) {
+  const keys = ['AA', 'Metadata', 'PieceInfo', 'Thumb', 'B', 'Dur', 'Trans'];
+  if (!keepAnnotations) keys.push('Annots');
+  for (const key of keys) {
     try { page.node.delete(PDFName.of(key)); } catch { /* ignore */ }
   }
 }
@@ -1083,21 +1105,16 @@ function stripCatalog(doc, settings) {
 }
 
 function clearDocumentInfo(doc) {
-  doc.setTitle('');
-  doc.setAuthor('');
-  doc.setSubject('');
-  doc.setKeywords([]);
-  doc.setCreator('');
-  doc.setProducer('');
   try {
-    const info = doc.context.lookup(doc.context.trailerInfo.Info);
-    if (info) {
-      for (const key of ['CreationDate', 'ModDate', 'Trapped']) {
-        info.delete?.(PDFName.of(key));
+    const ref = doc.context.trailerInfo.Info;
+    if (ref) {
+      const info = doc.context.lookup(ref);
+      if (info instanceof PDFDict) {
+        for (const key of info.keys()) info.delete(key);
       }
     }
   } catch { /* ignore */ }
-  try { doc.context.trailerInfo.ID = undefined; } catch { /* ignore */ }
+  try { delete doc.context.trailerInfo.ID; } catch { /* ignore */ }
 }
 
 function fitImageOnPage(page, imgW, imgH, pageW, pageH, margin) {
@@ -1116,14 +1133,21 @@ export async function buildPdf(state, { quick = false, onProgress = () => {} } =
   if (!kept.length) throw new Error('No pages are left in the export.');
   if (kept.length > 600) throw new Error('Please export at most 600 pages at a time.');
 
+  /* Declared once, at function scope, because the report at the bottom of
+     this function reads them after the loop has finished. */
   const mode = quick ? 'mixed' : settings.mode;
-  const out = await PDFDocument.create();
+  const doAutoTrim = quick ? false : !!settings.autoTrim;
+  const targetSize = settings.pageSize !== 'keep' ? PAGE_SIZES[settings.pageSize] : null;
+  const keepAnnotations = settings.removeAnnotations === false;
+
+  const out = await PDFDocument.create({ updateMetadata: false });
   const report = [];
-  const srcBytes = state.bytes.slice(0);
-  const src = await PDFDocument.load(srcBytes, {
+  const src = await PDFDocument.load(state.bytes.slice(0), {
     updateMetadata: false,
     ignoreEncryption: false,
   });
+
+  for (const srcPage of src.getPages()) stripPageNode(srcPage, { keepAnnotations });
 
   const hasRedaction = (entry) => entry.marks.some((m) => m.type === 'redact' || m.type === 'blur');
   const totalWork = kept.length;
@@ -1131,28 +1155,29 @@ export async function buildPdf(state, { quick = false, onProgress = () => {} } =
   let rasterCount = 0;
 
   for (const entry of kept) {
-    const srcPageNumber = entry.srcIndex + 1;
-    const jsPage = await state.doc.getPage(srcPageNumber);
+    const jsPage = await state.doc.getPage(entry.srcIndex + 1);
     const baseRotation = jsPage.rotate || 0;
     const totalRotation = normalizeAngle(baseRotation + entry.rotation);
-    const pdfLibPage = (await out.copyPages(src, [entry.srcIndex]))[0];
+
     const needsRaster = mode === 'secure' || hasRedaction(entry) ||
       (entry.marks.length > 0 && totalRotation !== 0) ||
-      (settings.pageSize !== 'keep' && totalRotation !== 0);
-
-    const targetSize = settings.pageSize !== 'keep' ? PAGE_SIZES[settings.pageSize] : null;
-    const doAutoTrim = quick ? false : settings.autoTrim;
+      (targetSize && totalRotation !== 0);
 
     if (needsRaster) {
       const dprScale = clamp((settings.dpi || 150) / 72, 0.5, 6);
       let viewport = jsPage.getViewport({ scale: dprScale, rotation: totalRotation });
       const capPx = 28_000_000;
       const px = viewport.width * viewport.height;
-      const rs = px > capPx ? Math.sqrt(capPx / px) : 1;
-      if (rs < 1) viewport = jsPage.getViewport({ scale: dprScale * rs, rotation: totalRotation });
-      const dpr = 1;
-      let canvas = await canvasFromViewport(jsPage, viewport, dpr);
+      if (px > capPx) {
+        viewport = jsPage.getViewport({
+          scale: dprScale * Math.sqrt(capPx / px),
+          rotation: totalRotation,
+        });
+      }
+
+      let canvas = await canvasFromViewport(jsPage, viewport, 1);
       applyMarksToCanvas(canvas, entry.marks);
+
       if (doAutoTrim) {
         const box = contentBox(canvas);
         if (box) {
@@ -1168,70 +1193,66 @@ export async function buildPdf(state, { quick = false, onProgress = () => {} } =
       }
       if (settings.grayscale) canvas = grayscaleCanvas(canvas);
 
-      let pageW, pageH;
+      let pageW;
+      let pageH;
       if (targetSize) {
         [pageW, pageH] = targetSize;
       } else {
-        pageW = (canvas.width / (viewport.scale / 1)) * 0.75; // canvas is at viewport.scale px/pt-ish
-        // Simpler and exact: use the PDF page size in points.
-        const orig = jsPage.view;
-        const ow = Math.abs(orig[2] - orig[0]) || canvas.width;
-        const oh = Math.abs(orig[3] - orig[1]) || canvas.height;
-        const rotSwap = totalRotation === 90 || totalRotation === 270;
-        pageW = rotSwap ? oh : ow;
-        pageH = rotSwap ? ow : oh;
-        if (doAutoTrim) {
-          const ratioW = canvas.width / pdfLibPage.getWidth();
-          const ratioH = canvas.height / pdfLibPage.getHeight();
-          pageW = canvas.width / Math.max(ratioW, 0.01);
-          pageH = canvas.height / Math.max(ratioH, 0.01);
-        }
+        const scale = viewport.scale || 1;
+        pageW = (canvas.width / viewport.width) * (viewport.width / scale);
+        pageH = (canvas.height / viewport.height) * (viewport.height / scale);
       }
+      if (!Number.isFinite(pageW) || pageW < 10) pageW = 595.28;
+      if (!Number.isFinite(pageH) || pageH < 10) pageH = 841.89;
+
       const jpg = await blobFromCanvas(canvas, 'image/jpeg', settings.quality || 0.82);
       const embedded = await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
       const page = out.addPage([pageW, pageH]);
       const margin = targetSize ? 18 : 0;
-      const rect = fitImageOnPage(page, canvas.width, canvas.height, pageW, pageH, margin);
-      page.drawImage(embedded, rect);
+      page.drawImage(embedded, fitImageOnPage(page, canvas.width, canvas.height, pageW, pageH, margin));
       stripPageNode(page);
       rasterCount++;
     } else {
-      const page = pdfLibPage;
-      page.setRotation(degrees(totalRotation));
+      const pdfLibPage = (await out.copyPages(src, [entry.srcIndex]))[0];
+      pdfLibPage.setRotation(degrees(totalRotation));
 
       let crop = null;
       if (doAutoTrim) {
         try { crop = await detectCropBox(jsPage, settings.trimMargin || 0); } catch { crop = null; }
       }
       if (crop) {
-        try { page.setCropBox(crop.x, crop.y, crop.width, crop.height); } catch { crop = null; }
+        try { pdfLibPage.setCropBox(crop.x, crop.y, crop.width, crop.height); } catch { crop = null; }
       }
 
       if (targetSize && totalRotation === 0) {
         const [W, H] = targetSize;
-        let cx = 0, cy = 0, cw = page.getWidth(), ch = page.getHeight();
+        let cx = 0;
+        let cy = 0;
+        let cw = pdfLibPage.getWidth();
+        let ch = pdfLibPage.getHeight();
         try {
-          const cb = page.getCropBox();
+          const cb = pdfLibPage.getCropBox();
           cx = cb.x; cy = cb.y; cw = cb.width; ch = cb.height;
         } catch { /* ignore */ }
         const s = Math.min(W / cw, H / ch);
-        page.translateContent(-cx, -cy);
-        page.scaleContent(s, s);
-        page.translateContent((W - cw * s) / 2, (H - ch * s) / 2);
-        page.setMediaBox(0, 0, W, H);
-        page.setCropBox(0, 0, W, H);
-        crop = null;
+        pdfLibPage.translateContent(-cx, -cy);
+        pdfLibPage.scaleContent(s, s);
+        pdfLibPage.translateContent((W - cw * s) / 2, (H - ch * s) / 2);
+        pdfLibPage.setMediaBox(0, 0, W, H);
+        pdfLibPage.setCropBox(0, 0, W, H);
       }
 
-      // Vector highlights only on unrotated pages; other marked pages were rasterized.
       if (entry.marks.length && totalRotation === 0) {
-        let bx = 0, by = 0, bw = page.getWidth(), bh = page.getHeight();
+        let bx = 0;
+        let by = 0;
+        let bw = pdfLibPage.getWidth();
+        let bh = pdfLibPage.getHeight();
         try {
-          const cb = page.getCropBox();
+          const cb = pdfLibPage.getCropBox();
           bx = cb.x; by = cb.y; bw = cb.width; bh = cb.height;
         } catch { /* ignore */ }
         for (const m of entry.marks.filter((x) => x.type === 'highlight')) {
-          page.drawRectangle({
+          pdfLibPage.drawRectangle({
             x: bx + m.x * bw,
             y: by + (1 - m.y - m.h) * bh,
             width: m.w * bw,
@@ -1242,8 +1263,9 @@ export async function buildPdf(state, { quick = false, onProgress = () => {} } =
           });
         }
       }
-      out.addPage(page);
-      stripPageNode(page);
+
+      stripPageNode(pdfLibPage, { keepAnnotations });
+      out.addPage(pdfLibPage);
     }
 
     done++;
@@ -1268,7 +1290,7 @@ export async function buildPdf(state, { quick = false, onProgress = () => {} } =
   if (settings.removeForms !== false) report.push('Removed form fields.');
   if (settings.removeBookmarks !== false) report.push('Removed bookmarks/outlines and page labels.');
   if (doAutoTrim) report.push(`Auto-trimmed white margins (${settings.trimMargin || 0} pt kept).`);
-  if (settings.pageSize !== 'keep') report.push(`Standardized page size to ${settings.pageSize === 'a4' ? 'A4' : 'US Letter'}.`);
+  if (targetSize) report.push(`Standardized page size to ${settings.pageSize === 'a4' ? 'A4' : 'US Letter'}.`);
   report.push('Rebuilt from selected pages in a fresh document, dropping old revisions and unreferenced objects.');
 
   return { bytes, report };
