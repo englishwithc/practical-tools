@@ -1,6 +1,4 @@
-import { safeFilename, toast } from './util.js';
-
-const REMOVE_RELS = /(?:notesSlide|comments|commentAuthors|vbaProject|activeX|embeddings|thumbnail|custom\.xml)/i;
+import { safeFilename } from './util.js';
 
 async function fflate() {
   return import('fflate');
@@ -24,6 +22,17 @@ function textOf(doc, localName) {
   return '';
 }
 
+/* Relationships to parts that are ALWAYS removed, regardless of settings. */
+const ALWAYS_DROP_REL = /thumbnail|custom\.xml/i;
+
+/* Relationship pattern -> the setting that decides whether to drop it. */
+const REL_OPTIONS = [
+  [/notesSlide/i, 'removeNotes'],
+  [/comment|people\.xml/i, 'removeComments'],
+  [/vbaProject|activeX|vbadata/i, 'removeMacros'],
+  [/\/embeddings\//i, 'removeEmbeddings'],
+];
+
 export async function inspectOffice(file) {
   const { unzipSync, strFromU8 } = await fflate();
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -39,7 +48,7 @@ export async function inspectOffice(file) {
   const isPpt = ['pptx', 'pptm', 'ppsx', 'pps'].includes(ext);
   const isDoc = ['docx', 'docm'].includes(ext);
   const notes = names.filter((n) => /notesSlides\/notesSlide\d+\.xml$/i.test(n)).length;
-  const comments = names.filter((n) => /comments(\d+)?\.xml$/i.test(n) || /commentsExtended|commentsIds|commentAuthors/.test(n)).length;
+  const comments = names.filter((n) => /comments(\d+)?\.xml$/i.test(n) || /commentsExtended|commentsIds|commentAuthors|people\.xml/i.test(n)).length;
   const macros = names.some((n) => /vbaProject\.bin$/i.test(n) || /activeX\//i.test(n));
   const embeddings = names.filter((n) => /\/embeddings\//i.test(n)).length;
   const hasThumb = names.some((n) => /^docProps\/thumbnail\./.test(n));
@@ -71,12 +80,6 @@ function blankCoreXml(oldXml) {
     'cp:revision', 'cp:lastPrinted', 'dcterms:created', 'dcterms:modified',
     'dcterms:language', 'cp:version',
   ];
-  if (!xml) {
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
-      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
-      'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"/>';
-  }
   for (const tag of tags) {
     const esc = tag.replace(':', '\\:');
     xml = xml.replace(new RegExp(`<${esc}(?:\\s[^>]*)?>[\\s\\S]*?</${esc}>`, 'g'), '');
@@ -95,11 +98,15 @@ function blankAppXml(oldXml) {
   return xml;
 }
 
-function filterRels(xml, testTarget) {
+function filterRels(xml, opts) {
   return xml.replace(/<Relationship\b[^>]*\/>/g, (tag) => {
     const type = (/Type="([^"]*)"/.exec(tag) || [])[1] || '';
     const target = (/Target="([^"]*)"/.exec(tag) || [])[1] || '';
-    if (REMOVE_RELS.test(type) || REMOVE_RELS.test(target) || testTarget(type, target)) return '';
+    const probe = `${type} ${target}`;
+    if (ALWAYS_DROP_REL.test(probe)) return '';
+    for (const [pattern, option] of REL_OPTIONS) {
+      if (pattern.test(probe)) return opts[option] ? '' : tag;
+    }
     return tag;
   });
 }
@@ -122,50 +129,50 @@ export async function cleanOffice(file, opts, info) {
   const removed = [];
   const actions = [];
 
-  for (const [name, data] of Object.entries(all)) {
+  const dropPart = (name) => {
     const lower = name.toLowerCase();
-    if (lower === 'docprops/custom.xml' || /^docprops\/thumbnail\./.test(lower)) {
-      removed.push(name);
-      continue;
-    }
-    if (opts.removeNotes && /notesSlides\//i.test(lower)) { removed.push(name); continue; }
-    if (opts.removeComments && /(^|\/)comments(\d+)?\.xml$|commentsExtended|commentsIds|commentAuthors|people\.xml$/i.test(lower)) {
-      removed.push(name);
-      continue;
-    }
-    if (opts.removeMacros && (/vbaProject\.bin$/i.test(name) || /activeX\//i.test(lower) || /vbadata\.xml$/i.test(lower))) {
-      removed.push(name);
-      continue;
-    }
-    if (opts.removeEmbeddings && /\/embeddings\//i.test(lower)) { removed.push(name); continue; }
+    if (lower === 'docprops/custom.xml') return true;
+    if (/^docprops\/thumbnail\./.test(lower)) return true;
+    if (opts.removeNotes && /notesslides\//.test(lower)) return true;
+    if (opts.removeComments && /(^|\/)comments(\d+)?\.xml$|commentsextended|commentsids|commentauthors|people\.xml$/.test(lower)) return true;
+    if (opts.removeMacros && (/vbaproject\.bin$/.test(lower) || /activex\//.test(lower) || /vbadata\.xml$/.test(lower))) return true;
+    if (opts.removeEmbeddings && /\/embeddings\//.test(lower)) return true;
+    return false;
+  };
+
+  for (const [name, data] of Object.entries(all)) {
+    if (dropPart(name)) { removed.push(name); continue; }
     out[name] = data;
   }
 
   if (out['docProps/core.xml']) {
-    const xml = blankCoreXml(strFromU8(out['docProps/core.xml']));
-    out['docProps/core.xml'] = strToU8(xml);
+    out['docProps/core.xml'] = strToU8(blankCoreXml(strFromU8(out['docProps/core.xml'])));
     actions.push('Cleared author, last-modified-by, title, subject, keywords, and dates in docProps/core.xml.');
   } else {
-    out['docProps/core.xml'] = strToU8(blankCoreXml(''));
-    actions.push('Added a blank core properties file.');
+    actions.push('No core properties file was present, so none was added.');
   }
+
   if (out['docProps/app.xml']) {
     out['docProps/app.xml'] = strToU8(blankAppXml(strFromU8(out['docProps/app.xml'])));
     actions.push('Cleared company, manager, and application fields in docProps/app.xml.');
   }
 
-  // Remove relationships that point at deleted parts, and the parts themselves.
   for (const [name, data] of Object.entries(out)) {
     if (!name.endsWith('.rels')) continue;
     const xml = strFromU8(data);
-    const filtered = filterRels(xml, () => false);
+    const filtered = filterRels(xml, opts);
     if (filtered !== xml) out[name] = strToU8(filtered);
   }
+
   if (out['[Content_Types].xml']) {
-    out['[Content_Types].xml'] = strToU8(filterContentTypes(strFromU8(out['[Content_Types].xml']), removed));
+    out['[Content_Types].xml'] = strToU8(
+      filterContentTypes(strFromU8(out['[Content_Types].xml']), removed),
+    );
   }
 
-  if (removed.length) actions.push(`Removed ${removed.length} non-content part${removed.length === 1 ? '' : 's'}: ${removed.slice(0, 6).join(', ')}${removed.length > 6 ? '…' : ''}.`);
+  if (removed.length) {
+    actions.push(`Removed ${removed.length} non-content part${removed.length === 1 ? '' : 's'}: ${removed.slice(0, 6).join(', ')}${removed.length > 6 ? '…' : ''}.`);
+  }
   if (opts.removeNotes) actions.push('Removed slide-speaker notes (check that no teacher-only explanation was needed).');
   if (opts.removeComments) actions.push('Removed comments where present. Word may still show comment anchors in the text.');
   if (opts.removeMacros) actions.push('Removed VBA macros and ActiveX parts.');
