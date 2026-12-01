@@ -1,6 +1,5 @@
 import {
-  $, clamp, fmtBytes, escapeHtml, safeFilename, withExt,
-  blobFromCanvas, loadImageElement, blobFromCanvas as toBlob,
+  clamp, safeFilename, blobFromCanvas, loadImageElement,
 } from './util.js';
 
 /* ============================== IMAGES ============================== */
@@ -39,7 +38,7 @@ export function stripJpeg(bytes) {
     const marker = bytes[j];
     if (marker === 0xD9) { parts.push(bytes.subarray(i, j + 1)); break; }
     if (marker === 0xDA) {
-      // SOS: copy entropy-coded data, stopping at the first EOI marker.
+      // SOS: copy entropy-coded data through to the first EOI marker.
       let k = j + 1;
       while (k < bytes.length - 1) {
         if (bytes[k] === 0xFF && bytes[k + 1] === 0xD9) { k += 2; break; }
@@ -49,7 +48,6 @@ export function stripJpeg(bytes) {
       break;
     }
     if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
-      // Standalone markers.
       parts.push(bytes.subarray(i, j + 1));
       i = j + 1;
       continue;
@@ -116,13 +114,16 @@ export function stripWebp(bytes) {
   return out;
 }
 
+/* Removes scripts, event handlers, foreignObject and metadata, and blocks
+   remote references. Keeps <title>/<desc> because they are the accessible
+   name of the graphic and removing them breaks screen readers. */
 function sanitizeSvg(text) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(text, 'image/svg+xml');
   if (doc.querySelector('parsererror')) throw new Error('The SVG could not be parsed.');
   const svg = doc.documentElement;
   if (!svg || svg.localName.toLowerCase() !== 'svg') throw new Error('No <svg> root found.');
-  for (const node of [...svg.querySelectorAll('script, metadata, title, desc, foreignObject')]) node.remove();
+  for (const node of [...svg.querySelectorAll('script, metadata, foreignObject')]) node.remove();
   for (const node of [...svg.querySelectorAll('*')]) {
     for (const attr of [...node.attributes]) {
       const name = attr.name.toLowerCase();
@@ -145,7 +146,6 @@ function sanitizeSvg(text) {
   for (const pi of [...doc.childNodes]) {
     if (pi.nodeType === 7) pi.remove();
   }
-  const xml = new XMLSerializer().serializeToString(svg);
   return new XMLSerializer().serializeToString(doc);
 }
 
@@ -193,7 +193,11 @@ export async function inspectImage(file) {
       if (v != null && v !== '') tags.push({ key: k, label, value: formatExifValue(v) });
     }
     if (exif.latitude != null || exif.GPSLatitude != null) {
-      tags.push({ key: 'gps', label: 'GPS coordinates', value: String(exif.latitude ?? exif.GPSLatitude) + ', ' + String(exif.longitude ?? exif.GPSLongitude) });
+      tags.push({
+        key: 'gps',
+        label: 'GPS coordinates',
+        value: `${exif.latitude ?? exif.GPSLatitude}, ${exif.longitude ?? exif.GPSLongitude}`,
+      });
     }
   }
   const lossless = ['jpeg', 'png', 'webp'].includes(type);
@@ -213,7 +217,6 @@ function formatExifValue(v) {
 
 export async function cleanImage(file, opts, info) {
   const type = info?.type || sniffImage(new Uint8Array(await file.arrayBuffer()));
-  const base = safeFilename(file.name.replace(/\.[^.]+$/, ''), 'image');
   const actions = [];
 
   if (opts.mode === 'lossless' && ['jpeg', 'png', 'webp'].includes(type)) {
@@ -230,7 +233,6 @@ export async function cleanImage(file, opts, info) {
     return { blob: new Blob([out], { type: mime }), ext, actions };
   }
 
-  // Sanitize SVG then rasterize, or rasterize directly.
   let blobIn = file;
   if (type === 'svg') {
     const text = new TextDecoder('utf-8').decode(info?.bytes || new Uint8Array(await file.arrayBuffer()));
@@ -266,9 +268,12 @@ export async function cleanImage(file, opts, info) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  let format = opts.format === 'auto' ? (type === 'png' || type === 'svg' ? 'png' : 'jpeg') : opts.format;
+  const format = opts.format === 'auto'
+    ? (type === 'png' || type === 'svg' ? 'png' : 'jpeg')
+    : opts.format;
+
   if (format === 'jpeg') {
-    ctx.fillStyle = opts.whiteBg === false ? '#fff' : '#fff';
+    ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, tw, th);
   }
   ctx.drawImage(img, 0, 0, tw, th);
@@ -295,7 +300,6 @@ export async function cleanImage(file, opts, info) {
 
 function u32be(b, o) { return ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3]; }
 function u32le(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
-function u16le(b, o) { return b[o] | (b[o + 1] << 8); }
 
 function decodeTextPayload(bytes, encoding) {
   try {
@@ -304,6 +308,29 @@ function decodeTextPayload(bytes, encoding) {
     if (encoding === 2) return new TextDecoder('utf-16be').decode(bytes).replace(/\0+$/g, '').trim();
     return new TextDecoder('utf-8').decode(bytes).replace(/\0+$/g, '').trim();
   } catch { return ''; }
+}
+
+function isWide(enc) {
+  return enc === 1 || enc === 2;
+}
+
+/* Returns the index where a NUL terminator starts. UTF-16 strings are
+   terminated by two zero bytes, so a single-byte scan would cut a
+   non-ASCII description in half. */
+function findNull(bytes, start, enc) {
+  const wide = isWide(enc);
+  const step = wide ? 2 : 1;
+  let i = start;
+  while (i < bytes.length) {
+    if (bytes[i] === 0) {
+      if (!wide) return i;
+      if (i + 1 >= bytes.length || bytes[i + 1] === 0) return i;
+      i += step;
+    } else {
+      i += step;
+    }
+  }
+  return bytes.length;
 }
 
 function synchsafe(b, o) {
@@ -334,28 +361,33 @@ function parseId3v2(bytes) {
       tags.push({ key: id, label, value: 'Embedded image present' });
     } else if (label === 'Comment' && payload.length > 4) {
       const enc = payload[0];
-      let p = 4;
-      while (p < payload.length && payload[p] !== 0) p++;
-      const text = decodeTextPayload(payload.subarray(p + 1), enc);
+      const start = 4; // encoding byte + 3-byte language
+      const cut = findNull(payload, start, enc);
+      const text = decodeTextPayload(
+        payload.subarray(Math.min(payload.length, cut + (isWide(enc) ? 2 : 1))),
+        enc,
+      );
       if (text) tags.push({ key: id, label, value: text });
     } else if (label === 'Custom' && payload.length > 1) {
       const enc = payload[0];
-      let p = 1;
-      while (p < payload.length && payload[p] !== 0) p++;
-      const desc = decodeTextPayload(payload.subarray(1, Math.max(1, p)), enc);
-      const val = decodeTextPayload(payload.subarray(p + 1), enc);
+      const cut = findNull(payload, 1, enc);
+      const desc = decodeTextPayload(payload.subarray(1, cut), enc);
+      const val = decodeTextPayload(
+        payload.subarray(Math.min(payload.length, cut + (isWide(enc) ? 2 : 1))),
+        enc,
+      );
       if (desc || val) tags.push({ key: id, label: desc || 'Custom', value: val });
     } else if (label) {
-      const val = decodeTextPayload(payload, payload[0]);
+      // The first byte is the text encoding, not part of the string.
+      const val = decodeTextPayload(payload.subarray(1), payload[0]);
       if (val) tags.push({ key: id, label, value: val });
     }
     i += 10 + fsize;
   }
-  let v1 = null;
   if (bytes.length >= 128) {
     const tail = bytes.subarray(bytes.length - 128);
     if (new TextDecoder('latin1').decode(tail.subarray(0, 3)) === 'TAG') {
-      v1 = {
+      const v1 = {
         title: new TextDecoder('latin1').decode(tail.subarray(3, 33)).replace(/\0+$/g, '').trim(),
         artist: new TextDecoder('latin1').decode(tail.subarray(33, 63)).replace(/\0+$/g, '').trim(),
         album: new TextDecoder('latin1').decode(tail.subarray(63, 93)).replace(/\0+$/g, '').trim(),
@@ -390,10 +422,17 @@ function parseFlac(bytes) {
         const count = u32le(d, p); p += 4;
         for (let n = 0; n < count && p + 4 <= d.length; n++) {
           const l = u32le(d, p); p += 4;
+          if (p + l > d.length) break;
           const val = new TextDecoder('utf-8').decode(d.subarray(p, p + l));
           p += l;
           const eq = val.indexOf('=');
-          if (eq > 0) tags.push({ key: val.slice(0, eq), label: val.slice(0, eq).toUpperCase(), value: val.slice(eq + 1) });
+          if (eq > 0) {
+            tags.push({
+              key: val.slice(0, eq),
+              label: val.slice(0, eq).toUpperCase(),
+              value: val.slice(eq + 1),
+            });
+          }
         }
       }
     }
@@ -401,8 +440,18 @@ function parseFlac(bytes) {
     i = dataEnd;
     if (last) break;
   }
-  if (pictures) tags.push({ key: 'picture', label: 'Embedded pictures', value: `${pictures} image${pictures === 1 ? '' : 's'}` });
+  if (pictures) {
+    tags.push({ key: 'picture', label: 'Embedded pictures', value: `${pictures} image${pictures === 1 ? '' : 's'}` });
+  }
   return { tags };
+}
+
+function sidLabel(id) {
+  return ({
+    IART: 'Artist', INAM: 'Title', ICMT: 'Comment', ISFT: 'Software',
+    ICRD: 'Date', IENG: 'Engineer', IPRD: 'Product', ISBJ: 'Subject',
+    ICOP: 'Copyright', IGNR: 'Genre',
+  })[id] || id;
 }
 
 function parseWavTags(bytes) {
@@ -422,7 +471,10 @@ function parseWavTags(bytes) {
         while (p + 8 <= d.length) {
           const sid = new TextDecoder('latin1').decode(d.subarray(p, p + 4));
           const slen = u32le(d, p + 4);
-          const sval = new TextDecoder('latin1').decode(d.subarray(p + 8, p + 8 + slen)).replace(/\0+$/g, '').trim();
+          const sval = new TextDecoder('latin1')
+            .decode(d.subarray(p + 8, p + 8 + slen))
+            .replace(/\0+$/g, '')
+            .trim();
           if (sval) tags.push({ key: sid, label: sidLabel(sid), value: sval });
           p += 8 + slen + (slen % 2);
         }
@@ -435,19 +487,12 @@ function parseWavTags(bytes) {
   return { tags };
 }
 
-function sidLabel(id) {
-  return ({
-    IART: 'Artist', INAM: 'Title', ICMT: 'Comment', ISFT: 'Software',
-    ICRD: 'Date', IENG: 'Engineer', IPRD: 'Product', ISBJ: 'Subject',
-    ICOP: 'Copyright', IGNR: 'Genre',
-  })[id] || id;
-}
-
 function parseMp4(bytes) {
   const type = new TextDecoder('latin1');
   if (type.decode(bytes.subarray(4, 8)) !== 'ftyp') return null;
   const tags = [];
   const data = bytes;
+
   function walk(start, end, depth) {
     let i = start;
     while (i + 8 <= end) {
@@ -455,8 +500,7 @@ function parseMp4(bytes) {
       const typ = type.decode(data.subarray(i + 4, i + 8));
       let header = 8;
       if (size === 1 && i + 16 <= end) {
-        const hi = u32be(data, i + 8), lo = u32be(data, i + 12);
-        size = hi * 2 ** 32 + lo;
+        size = u32be(data, i + 8) * 2 ** 32 + u32be(data, i + 12);
         header = 16;
       }
       if (size === 0) size = end - i;
@@ -470,7 +514,7 @@ function parseMp4(bytes) {
       } else if (typ === 'ilst') {
         let j = cstart;
         while (j + 8 <= cend) {
-          let isize = u32be(data, j);
+          const isize = u32be(data, j);
           const ityp = type.decode(data.subarray(j + 4, j + 8));
           if (isize < 8 || j + isize > cend) break;
           let k = j + 8;
@@ -478,9 +522,10 @@ function parseMp4(bytes) {
             const dsize = u32be(data, k);
             const dtyp = type.decode(data.subarray(k + 4, k + 8));
             if (dsize < 8 || k + dsize > j + isize) break;
-            if (dtyp === 'data' && dsize > 8) {
-              const payload = data.subarray(k + 8 + 8, k + dsize);
-              const val = new TextDecoder('utf-8', { fatal: false }).decode(payload).replace(/\0+$/g, '').trim();
+            if (dtyp === 'data' && dsize > 16) {
+              const payload = data.subarray(k + 16, k + dsize);
+              const val = new TextDecoder('utf-8', { fatal: false })
+                .decode(payload).replace(/\0+$/g, '').trim();
               const label = ({
                 '\u00a9nam': 'Title', '\u00a9ART': 'Artist', '\u00a9alb': 'Album',
                 '\u00a9too': 'Encoder', '\u00a9day': 'Year', '\u00a9cmt': 'Comment',
@@ -497,13 +542,18 @@ function parseMp4(bytes) {
       i += size;
     }
   }
+
   walk(0, data.length, 0);
   return { tags };
 }
 
 function detectAudio(bytes) {
   const s = new TextDecoder('latin1').decode(bytes.subarray(0, 12));
-  if (s.startsWith('ID3') || (bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0)) return 'mp3';
+  if (s.startsWith('ID3')) return 'mp3';
+  if (bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0) {
+    // Layer bits 00 mean ADTS AAC, not an MPEG audio frame.
+    return ((bytes[1] >> 1) & 0x03) === 0 ? 'aac' : 'mp3';
+  }
   if (s.startsWith('fLaC')) return 'flac';
   if (s.startsWith('OggS')) return 'ogg';
   if (s.startsWith('RIFF') && s.slice(8, 12) === 'WAVE') return 'wav';
@@ -512,7 +562,6 @@ function detectAudio(bytes) {
     return 'mp4';
   }
   if (s.startsWith('FORM') && /AIFF|AIFC/.test(s)) return 'aiff';
-  if (bytes[0] === 0xFF && (bytes[1] & 0xF6) === 0xF0) return 'aac';
   return 'unknown';
 }
 
@@ -535,21 +584,23 @@ function stripMp3(bytes) {
     if (new TextDecoder('latin1').decode(bytes.subarray(start, start + 3)) !== 'ID3') break;
     const flags = bytes[start + 5];
     const size = synchsafe(bytes, start + 6);
-    let total = 10 + size + ((flags & 0x10) ? 10 : 0);
+    const total = 10 + size + ((flags & 0x10) ? 10 : 0);
     if (total < 10) break;
     start += total;
   }
+
   let end = bytes.length;
   if (end - start >= 128) {
     const tail = bytes.subarray(end - 128, end);
     if (new TextDecoder('latin1').decode(tail.subarray(0, 3)) === 'TAG') end -= 128;
   }
-  // APE tag footer at end
   if (end - start >= 32) {
     const foot = bytes.subarray(end - 32, end);
     if (new TextDecoder('latin1').decode(foot.subarray(0, 8)) === 'APETAGEX') {
-      const tagSize = u32le(foot, 12) || 0;
-      end = Math.max(start, end - tagSize);
+      // The footer's size field covers the items only; the footer itself
+      // is another 32 bytes.
+      const items = u32le(foot, 12) || 0;
+      end = Math.max(start, end - items - 32);
     }
   }
   return bytes.slice(start, end);
@@ -564,11 +615,11 @@ function stripFlac(bytes) {
     const last = header & 0x80;
     const type = header & 0x7f;
     const len = (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3];
-    const data = bytes.subarray(i + 4, i + 4 + len);
     if (i + 4 + len > bytes.length) break;
-    if (type === 0 || type === 3 || type === 5) {
-      blocks.push({ type, data });
-    }
+    const data = bytes.subarray(i + 4, i + 4 + len);
+    // Keep STREAMINFO, SEEKTABLE and CUESHEET; drop comments, pictures,
+    // padding and application blocks.
+    if (type === 0 || type === 3 || type === 5) blocks.push({ type, data });
     i += 4 + len;
     if (last) break;
   }
@@ -608,12 +659,33 @@ function stripWav(bytes) {
   return out;
 }
 
+/* Removes udta/meta boxes. Every removed box is replaced with a `free` box of
+   exactly the same size, so the total file length never changes and every
+   stco/co64 chunk offset stays valid. Shrinking moov would shift mdat and
+   silently break playback. */
 function stripMp4(bytes) {
   const type = new TextDecoder('latin1');
   const data = bytes;
-  const dropTop = new Set(['uuid', 'meta', 'free', 'skip', 'wide']);
-  const dropAny = new Set(['udta']);
-  const containers = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf', 'mvex', 'moof', 'traf', 'mfra']);
+  const dropAtTop = new Set(['meta']);
+  const dropAnywhere = new Set(['udta']);
+  const containers = new Set([
+    'moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf',
+    'mvex', 'moof', 'traf', 'mfra',
+  ]);
+
+  function makeBox(typ, payload) {
+    const out = new Uint8Array(8 + payload.length);
+    new DataView(out.buffer).setUint32(0, out.length);
+    out.set(type.encode(typ), 4);
+    out.set(payload, 8);
+    return out;
+  }
+
+  function padTo(size) {
+    if (size < 8) return new Uint8Array(0);
+    return makeBox('free', new Uint8Array(size - 8));
+  }
+
   function rebuild(start, end, depth) {
     const chunks = [];
     let i = start;
@@ -622,24 +694,21 @@ function stripMp4(bytes) {
       const typ = type.decode(data.subarray(i + 4, i + 8));
       let header = 8;
       if (size === 1 && i + 16 <= end) {
-        const hi = u32be(data, i + 8), lo = u32be(data, i + 12);
-        size = hi * 2 ** 32 + lo;
+        size = u32be(data, i + 8) * 2 ** 32 + u32be(data, i + 12);
         header = 16;
-        if (size > 0xffffffff) throw new Error('This MP4/M4A file is too large for in-browser rewriting.');
       }
       if (size === 0) size = end - i;
       if (size < header || i + size > end) throw new Error('Unexpected MP4 box structure.');
-      const typSafe = typ;
-      if (depth === 0 && dropTop.has(typSafe)) { i += size; continue; }
-      if (dropAny.has(typSafe)) { i += size; continue; }
       if (header === 16) throw new Error('64-bit MP4 box headers are not supported.');
-      if (containers.has(typSafe) && depth < 8) {
-        const inner = rebuild(i + header, i + size, depth + 1);
-        chunks.push(makeBox(typSafe, inner));
-      } else if (typSafe === 'meta') {
-        const inner = rebuild(i + header + 4, i + size, depth + 1);
+
+      const drop = (depth === 0 && dropAtTop.has(typ)) || dropAnywhere.has(typ);
+      if (drop) {
+        chunks.push(padTo(size));
+      } else if (containers.has(typ) && depth < 8) {
+        chunks.push(makeBox(typ, rebuild(i + header, i + size, depth + 1)));
+      } else if (typ === 'meta') {
         const prefix = data.subarray(i + header, i + header + 4);
-        chunks.push(makeBox('meta', concatBytes([prefix, inner])));
+        chunks.push(makeBox('meta', concatBytes([prefix, rebuild(i + header + 4, i + size, depth + 1)])));
       } else {
         chunks.push(data.subarray(i, i + size));
       }
@@ -647,20 +716,18 @@ function stripMp4(bytes) {
     }
     return concatBytes(chunks);
   }
-  function makeBox(typ, payload) {
-    const out = new Uint8Array(8 + payload.length);
-    new DataView(out.buffer).setUint32(0, out.length);
-    out.set(type.encode(typ), 4);
-    out.set(payload, 8);
-    return out;
+
+  const out = rebuild(0, data.length, 0);
+  if (out.length !== data.length) {
+    throw new Error('MP4 rewrite changed the file length, which would break chunk offsets.');
   }
-  return rebuild(0, data.length, 0);
+  return out;
 }
 
 export async function cleanAudio(file, opts, info) {
   const bytes = info?.bytes || new Uint8Array(await file.arrayBuffer());
-  const base = safeFilename(file.name.replace(/\.[^.]+$/, ''), 'audio');
   const actions = [];
+
   if (opts.mode === 'wav') {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     let decoded;
@@ -677,10 +744,10 @@ export async function cleanAudio(file, opts, info) {
       numberOfChannels: Math.min(2, decoded.numberOfChannels),
       sampleRate: decoded.sampleRate,
     });
+    const offset = Math.floor(start * decoded.sampleRate);
     for (let ch = 0; ch < out.numberOfChannels; ch++) {
       const src = decoded.getChannelData(ch);
-      const dst = out.getChannelData(ch);
-      dst.set(src.subarray(Math.floor(start * decoded.sampleRate), Math.floor(start * decoded.sampleRate) + length));
+      out.getChannelData(ch).set(src.subarray(offset, offset + length));
     }
     const wav = encodeWav(out);
     actions.push('Decoded the audio and re-encoded it as uncompressed WAV — all container metadata is gone.');
@@ -691,11 +758,21 @@ export async function cleanAudio(file, opts, info) {
 
   const container = info?.container || detectAudio(bytes);
   let out;
-  if (container === 'mp3') { out = stripMp3(bytes); actions.push('Removed ID3v2, ID3v1, and APE tags from the MP3 without touching the audio frames.'); }
-  else if (container === 'flac') { out = stripFlac(bytes); actions.push('Removed Vorbis comments and embedded pictures from the FLAC metadata blocks; audio frames are untouched.'); }
-  else if (container === 'wav') { out = stripWav(bytes); actions.push('Removed LIST/INFO, ID3, BWF, and other non-audio chunks from the WAV; audio samples are untouched.'); }
-  else if (container === 'm4a' || container === 'mp4') { out = stripMp4(bytes); actions.push('Removed the MP4 user-data (udta/meta/ilst) boxes and free space; audio samples are untouched.'); }
-  else throw new Error('This audio container needs re-encoding. Choose the WAV option.');
+  if (container === 'mp3') {
+    out = stripMp3(bytes);
+    actions.push('Removed ID3v2, ID3v1, and APE tags from the MP3 without touching the audio frames.');
+  } else if (container === 'flac') {
+    out = stripFlac(bytes);
+    actions.push('Removed Vorbis comments and embedded pictures from the FLAC metadata blocks; audio frames are untouched.');
+  } else if (container === 'wav') {
+    out = stripWav(bytes);
+    actions.push('Removed LIST/INFO, ID3, BWF, and other non-audio chunks from the WAV; audio samples are untouched.');
+  } else if (container === 'm4a' || container === 'mp4') {
+    out = stripMp4(bytes);
+    actions.push('Blanked the MP4 user-data (udta/meta/ilst) boxes; audio samples and chunk offsets are untouched.');
+  } else {
+    throw new Error('This audio container needs re-encoding. Choose the WAV option.');
+  }
   if (out.length === bytes.length) actions.push('No removable metadata blocks were present.');
   actions.push('No audio was re-encoded, so quality is unchanged.');
   const ext = container === 'm4a' ? 'm4a' : container;
