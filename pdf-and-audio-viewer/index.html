@@ -9,14 +9,152 @@
 :root {
     --bg: #0b0d14;
     --surface: rgba(30, 33, 46, .55);
+    --panel: rgba(20, 23, 34, .86);
+    --drawer: rgba(20, 23, 34, .82);
     --glass-border: rgba(255, 255, 255, .12);
     --text: #eceff7;
     --muted: #9aa1b5;
     --primary: #a9c4ff;
     --primary-ink: #0a1b3d;
     --danger: #ff8a9a;
+    --chip: rgba(255, 255, 255, .05);
+    --chip-hover: rgba(255, 255, 255, .1);
+    --chip-strong: rgba(255, 255, 255, .08);
+    --field: rgba(0, 0, 0, .25);
+    --scrim: rgba(3, 4, 8, .45);
+    --scroll: rgba(255, 255, 255, .12);
+    --scroll-hover: rgba(255, 255, 255, .25);
+    --active-tint: rgba(169, 196, 255, .18);
+    --active-row: rgba(169, 196, 255, .14);
+    --drop-tint: rgba(169, 196, 255, .35);
+    --page-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    --blob1: #4b6bff;
+    --blob2: #9b5cff;
+    --blob3: #20c4b0;
     --radius: 20px;
     --shadow: 0 12px 40px rgba(0, 0, 0, .35);
+}
+[data-theme="dusk"] {
+    --bg: #150f24;
+    --surface: rgba(48, 36, 71, .55);
+    --panel: rgba(35, 26, 54, .88);
+    --drawer: rgba(35, 26, 54, .84);
+    --glass-border: rgba(255, 255, 255, .14);
+    --text: #f3eefe;
+    --muted: #b0a3c9;
+    --primary: #cbb2ff;
+    --primary-ink: #22103f;
+    --danger: #ff9ad2;
+    --chip: rgba(255, 255, 255, .06);
+    --chip-hover: rgba(255, 255, 255, .12);
+    --chip-strong: rgba(255, 255, 255, .1);
+    --active-tint: rgba(203, 178, 255, .2);
+    --active-row: rgba(203, 178, 255, .16);
+    --drop-tint: rgba(203, 178, 255, .38);
+    --blob1: #8b5cff;
+    --blob2: #d95cc8;
+    --blob3: #4f7dff;
+}
+[data-theme="ocean"] {
+    --bg: #04121a;
+    --surface: rgba(10, 42, 55, .55);
+    --panel: rgba(6, 32, 43, .88);
+    --drawer: rgba(6, 32, 43, .84);
+    --glass-border: rgba(255, 255, 255, .14);
+    --text: #e6fbff;
+    --muted: #8fb4bd;
+    --primary: #7fe3ff;
+    --primary-ink: #02222e;
+    --danger: #ff9d9d;
+    --chip: rgba(255, 255, 255, .06);
+    --chip-hover: rgba(255, 255, 255, .12);
+    --chip-strong: rgba(255, 255, 255, .1);
+    --active-tint: rgba(127, 227, 255, .2);
+    --active-row: rgba(127, 227, 255, .16);
+    --drop-tint: rgba(127, 227, 255, .38);
+    --blob1: #0f7fa8;
+    --blob2: #1fb9a6;
+    --blob3: #2b6bd4;
+}
+[data-theme="paper"] {
+    --bg: #f2f3f7;
+    --surface: rgba(255, 255, 255, .7);
+    --panel: rgba(255, 255, 255, .9);
+    --drawer: rgba(255, 255, 255, .92);
+    --glass-border: rgba(20, 25, 40, .12);
+    --text: #1b2030;
+    --muted: #5c6478;
+    --primary: #2f6bff;
+    --primary-ink: #ffffff;
+    --danger: #d2304a;
+    --chip: rgba(20, 25, 40, .05);
+    --chip-hover: rgba(20, 25, 40, .1);
+    --chip-strong: rgba(20, 25, 40, .08);
+    --field: rgba(20, 25, 40, .06);
+    --scrim: rgba(30, 38, 60, .3);
+    --scroll: rgba(20, 25, 40, .18);
+    --scroll-hover: rgba(20, 25, 40, .32);
+    --active-tint: rgba(47, 107, 255, .16);
+    --active-row: rgba(47, 107, 255, .12);
+    --drop-tint: rgba(47, 107, 255, .35);
+    --page-shadow: 0 18px 44px rgba(20, 30, 60, .22);
+    --blob1: #7ea6ff;
+    --blob2: #c7a6ff;
+    --blob3: #20c4b0;
+    --shadow: 0 12px 40px rgba(30, 40, 80, .18);
+}
+[data-theme="sepia"] {
+    --bg: #f4ece0;
+    --surface: rgba(255, 252, 246, .72);
+    --panel: rgba(255, 251, 243, .92);
+    --drawer: rgba(255, 251, 243, .92);
+    --glass-border: rgba(80, 60, 30, .16);
+    --text: #33291c;
+    --muted: #7a6a52;
+    --primary: #a4642a;
+    --primary-ink: #fff8ee;
+    --danger: #b8402f;
+    --chip: rgba(80, 60, 30, .06);
+    --chip-hover: rgba(80, 60, 30, .12);
+    --chip-strong: rgba(80, 60, 30, .1);
+    --field: rgba(80, 60, 30, .08);
+    --scrim: rgba(60, 45, 25, .3);
+    --scroll: rgba(80, 60, 30, .2);
+    --scroll-hover: rgba(80, 60, 30, .35);
+    --active-tint: rgba(164, 100, 42, .18);
+    --active-row: rgba(164, 100, 42, .14);
+    --drop-tint: rgba(164, 100, 42, .4);
+    --page-shadow: 0 18px 44px rgba(80, 55, 20, .2);
+    --blob1: #e0a86a;
+    --blob2: #c98a5c;
+    --blob3: #9fbe8f;
+    --shadow: 0 12px 40px rgba(80, 55, 20, .18);
+}
+[data-theme="contrast"] {
+    --bg: #000000;
+    --surface: rgba(18, 18, 18, .92);
+    --panel: rgba(12, 12, 12, .95);
+    --drawer: rgba(12, 12, 12, .95);
+    --glass-border: rgba(255, 255, 255, .38);
+    --text: #ffffff;
+    --muted: #d2d2d2;
+    --primary: #ffd400;
+    --primary-ink: #000000;
+    --danger: #ff6b6b;
+    --chip: rgba(255, 255, 255, .1);
+    --chip-hover: rgba(255, 255, 255, .2);
+    --chip-strong: rgba(255, 255, 255, .16);
+    --field: rgba(255, 255, 255, .1);
+    --scrim: rgba(0, 0, 0, .6);
+    --scroll: rgba(255, 255, 255, .3);
+    --scroll-hover: rgba(255, 255, 255, .5);
+    --active-tint: rgba(255, 212, 0, .22);
+    --active-row: rgba(255, 212, 0, .18);
+    --drop-tint: rgba(255, 212, 0, .5);
+    --page-shadow: 0 24px 60px rgba(0, 0, 0, .8);
+    --blob1: #222222;
+    --blob2: #222222;
+    --blob3: #222222;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { height: 100%; }
@@ -34,9 +172,9 @@ svg { fill: currentColor; }
     position: fixed; border-radius: 50%; filter: blur(90px); opacity: .35;
     pointer-events: none; z-index: 0; animation: drift 24s ease-in-out infinite alternate;
 }
-.blob.b1 { width: 480px; height: 480px; background: #4b6bff; top: -140px; left: -80px; }
-.blob.b2 { width: 420px; height: 420px; background: #9b5cff; bottom: -160px; right: -60px; animation-delay: -8s; }
-.blob.b3 { width: 320px; height: 320px; background: #20c4b0; top: 40%; left: 45%; opacity: .18; animation-delay: -14s; }
+.blob.b1 { width: 480px; height: 480px; background: var(--blob1); top: -140px; left: -80px; }
+.blob.b2 { width: 420px; height: 420px; background: var(--blob2); bottom: -160px; right: -60px; animation-delay: -8s; }
+.blob.b3 { width: 320px; height: 320px; background: var(--blob3); top: 40%; left: 45%; opacity: .18; animation-delay: -14s; }
 @keyframes drift { to { transform: translate(60px, 40px) scale(1.08); } }
 @keyframes pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 
@@ -46,9 +184,9 @@ svg { fill: currentColor; }
     display: inline-grid; place-items: center; flex-shrink: 0;
     transition: background .2s, transform .15s, color .2s;
 }
-.icon-btn:hover { background: rgba(255, 255, 255, .1); }
+.icon-btn:hover { background: var(--chip-hover); }
 .icon-btn:active { transform: scale(.94); }
-.icon-btn.active { background: rgba(169, 196, 255, .18); color: var(--primary); }
+.icon-btn.active { background: var(--active-tint); color: var(--primary); }
 .icon-btn.danger:hover { color: var(--danger); }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn.sm { width: 32px; height: 32px; border-radius: 10px; }
@@ -71,11 +209,11 @@ svg { fill: currentColor; }
 
 .toolbar {
     display: flex; align-items: center; gap: 4px; padding: 4px;
-    border-radius: 14px; background: rgba(255, 255, 255, .05);
+    border-radius: 14px; background: var(--chip);
 }
 .page-input {
     width: 54px; height: 32px; border-radius: 10px; border: 1px solid var(--glass-border);
-    background: rgba(0, 0, 0, .25); color: var(--text); text-align: center; font: inherit; font-size: .85rem;
+    background: var(--field); color: var(--text); text-align: center; font: inherit; font-size: .85rem;
 }
 .page-input:focus { outline: none; border-color: var(--primary); }
 .muted { color: var(--muted); font-size: .8rem; }
@@ -87,7 +225,7 @@ svg { fill: currentColor; }
 
 .mini-player {
     display: none; align-items: center; gap: 8px; height: 44px; padding: 4px 6px 4px 4px;
-    border-radius: 14px; background: rgba(255, 255, 255, .07); border: 1px solid var(--glass-border);
+    border-radius: 14px; background: var(--chip-strong); border: 1px solid var(--glass-border);
 }
 .mini-player.show { display: flex; animation: pop .3s ease; }
 .mini-play {
@@ -98,7 +236,7 @@ svg { fill: currentColor; }
 .mini-play svg { width: 18px; height: 18px; }
 .mini-info { width: 150px; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
 .mini-title { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-bar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .15); cursor: pointer; overflow: hidden; }
+.mini-bar { height: 3px; border-radius: 2px; background: var(--scroll); cursor: pointer; overflow: hidden; }
 .mini-bar span { display: block; height: 100%; width: 0; background: var(--primary); transition: width .25s linear; }
 
 .main { position: fixed; inset: 0; padding: 88px 20px 20px; z-index: 1; }
@@ -110,7 +248,7 @@ svg { fill: currentColor; }
 .page {
     position: relative;
     background: #fff; border-radius: 6px; overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    box-shadow: var(--page-shadow);
 }
 .page canvas { display: block; }
 .page canvas.ink {
@@ -121,40 +259,91 @@ body.drawing .page canvas.ink { pointer-events: auto; cursor: crosshair; }
 body.drawing.tool-eraser .page canvas.ink { cursor: cell; }
 body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 
+.page-nav {
+    position: fixed; top: 50%; transform: translateY(-50%); z-index: 40;
+    width: 54px; height: 54px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; color: var(--text);
+    background: var(--surface); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: var(--shadow); opacity: .75; transition: opacity .2s, transform .2s, background .2s;
+}
+.page-nav:hover { opacity: 1; background: var(--chip-hover); transform: translateY(-50%) scale(1.07); }
+.page-nav:active { transform: translateY(-50%) scale(.95); }
+.page-nav:disabled { opacity: .22; cursor: default; transform: translateY(-50%); }
+.page-nav svg { width: 28px; height: 28px; }
+.page-nav.prev { left: 26px; }
+.page-nav.next { right: 26px; }
+
 .tool-panel {
-    position: fixed; top: 86px; right: 20px; z-index: 55; width: 240px;
+    position: fixed; top: 86px; right: 20px; z-index: 55; width: 128px;
     max-width: calc(100vw - 40px);
     padding: 12px; border-radius: 18px; display: none;
-    background: rgba(20, 23, 34, .86);
+    background: var(--panel);
     backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
     border: 1px solid var(--glass-border); box-shadow: var(--shadow);
 }
 .tool-panel.open { display: block; animation: pop .25s ease; }
+.tool-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.tool-head .tool-label { margin: 4px 2px 8px 6px; }
 .tool-label { font-size: .68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 4px 6px 8px; }
-.tool-row { display: flex; align-items: center; gap: 4px; }
-.tool-row + .tool-label { margin-top: 14px; }
-.tool-swatches + .tool-label { margin-top: 12px; }
-.tool-swatches { display: flex; gap: 6px; padding: 0 6px 4px; }
-/* The fading pen has one more colour than the others, so this row wraps */
-.tool-swatches.wrap { flex-wrap: wrap; }
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 6px 2px; justify-items: center; }
+.tool-swatches { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0 4px; }
 .swatch {
     width: 26px; height: 26px; border-radius: 8px; padding: 0; cursor: pointer;
-    border: 2px solid rgba(255, 255, 255, .18); transition: transform .15s, border-color .2s;
+    border: 2px solid var(--glass-border); transition: transform .15s, border-color .2s;
 }
 .swatch:hover { transform: scale(1.08); }
 .swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px rgba(0, 0, 0, .5) inset; }
-.tool-actions { margin-top: 14px; display: flex; gap: 6px; border-top: 1px solid var(--glass-border); padding-top: 10px; }
+.tool-row.sizes { display: flex; gap: 4px; padding: 0 6px 4px; }
+.size-btn {
+    flex: 1; height: 26px; border-radius: 8px; cursor: pointer; font: inherit; font-size: .68rem;
+    border: 1px solid var(--glass-border); background: var(--chip); color: var(--muted);
+}
+.size-btn:hover { background: var(--chip-hover); color: var(--text); }
+.size-btn.active { border-color: var(--primary); color: var(--primary); }
+.tool-actions { margin-top: 12px; display: flex; gap: 6px; border-top: 1px solid var(--glass-border); padding-top: 10px; }
 .tool-actions .icon-btn { flex: 1; width: auto; }
+
+.tool-panel.mini {
+    display: flex; width: 58px; height: 58px; padding: 0;
+    align-items: center; justify-content: center; border-radius: 18px; cursor: pointer;
+}
+.tool-panel.mini .tool-full { display: none; }
+.tool-panel:not(.mini) .tool-mini { display: none; }
+.tool-mini { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.tool-mini svg { width: 24px; height: 24px; }
+.mini-dot {
+    position: absolute; right: 7px; bottom: 7px; width: 11px; height: 11px;
+    border-radius: 50%; border: 2px solid var(--panel);
+}
+
+.theme-panel {
+    position: fixed; top: 86px; right: 20px; z-index: 56; width: 232px;
+    max-width: calc(100vw - 40px); padding: 12px; border-radius: 18px; display: none;
+    background: var(--panel);
+    backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+}
+.theme-panel.open { display: block; animation: pop .25s ease; }
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 2px 2px; }
+.theme-btn {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; cursor: pointer;
+    border-radius: 12px; border: 1px solid var(--glass-border); background: var(--chip);
+    color: var(--text); font: inherit; font-size: .78rem;
+}
+.theme-btn:hover { background: var(--chip-hover); }
+.theme-btn.active { border-color: var(--primary); color: var(--primary); }
+.theme-dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--glass-border); }
 
 .empty { height: 100%; display: grid; place-items: center; }
 .drop-card {
     width: min(520px, 100%); padding: 48px 40px; text-align: center; border-radius: 28px;
-    background: var(--surface); border: 1.5px dashed rgba(169, 196, 255, .35);
+    background: var(--surface); border: 1.5px dashed var(--drop-tint);
     backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
 }
 .drop-icon {
     width: 84px; height: 84px; margin: 0 auto 20px; border-radius: 26px;
-    background: linear-gradient(135deg, rgba(169, 196, 255, .25), rgba(199, 166, 255, .25));
+    background: linear-gradient(135deg, var(--active-tint), var(--drop-tint));
     display: grid; place-items: center; color: var(--primary);
 }
 .drop-icon svg { width: 40px; height: 40px; }
@@ -167,14 +356,14 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .primary-btn:hover { filter: brightness(1.08); }
 
 .scrim {
-    position: fixed; inset: 0; background: rgba(3, 4, 8, .45); z-index: 60;
+    position: fixed; inset: 0; background: var(--scrim); z-index: 60;
     opacity: 0; pointer-events: none; transition: opacity .3s;
 }
 .scrim.show { opacity: 1; pointer-events: auto; }
 .drawer {
     position: fixed; top: 14px; left: 14px; bottom: 14px; width: 360px;
     max-width: calc(100vw - 28px); z-index: 70; display: flex; flex-direction: column; overflow: hidden;
-    background: rgba(20, 23, 34, .82);
+    background: var(--drawer);
     backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
     border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow);
     transform: translateX(-120%); transition: transform .4s cubic-bezier(.2, .8, .2, 1);
@@ -186,20 +375,27 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .section { margin-bottom: 24px; }
 .section-title {
     font-size: .72rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
-    margin: 6px 8px 10px; display: flex; justify-content: space-between;
+    margin: 6px 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
+.section-tools { display: flex; align-items: center; gap: 8px; }
+.clear-all {
+    border: none; background: none; color: var(--muted); font: inherit; font-size: .72rem;
+    text-transform: none; letter-spacing: 0; cursor: pointer; padding: 3px 8px; border-radius: 8px;
+    transition: color .2s, background .2s;
+}
+.clear-all:hover { color: var(--danger); background: var(--chip); }
 .dropbox {
-    border: 1.5px dashed rgba(169, 196, 255, .3); border-radius: 16px; padding: 14px;
+    border: 1.5px dashed var(--drop-tint); border-radius: 16px; padding: 14px;
     display: flex; align-items: center; gap: 12px; cursor: pointer; margin-bottom: 10px; transition: .2s;
 }
-.dropbox:hover, .dropbox.drag { border-color: var(--primary); background: rgba(169, 196, 255, .08); }
+.dropbox:hover, .dropbox.drag { border-color: var(--primary); background: var(--active-row); }
 .dropbox .thumb { color: var(--primary); }
 .dropbox strong { font-weight: 600; font-size: .9rem; }
 .dropbox .sub { margin-top: 2px; }
 .volume { display: flex; align-items: center; gap: 10px; padding: 6px 10px 12px; color: var(--muted); }
 .volume svg { width: 18px; height: 18px; flex-shrink: 0; }
 .volume input { flex: 1; accent-color: var(--primary); }
-.np { display: none; margin: 0 0 8px; padding: 10px 12px 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.np { display: none; margin: 0 0 8px; padding: 10px 12px 10px; border-radius: 14px; background: var(--chip); }
 .np.show { display: block; }
 .np-top { display: flex; align-items: center; gap: 10px; }
 .np-title { flex: 1; min-width: 0; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -207,7 +403,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .np-bar { position: relative; height: 18px; margin-top: 6px; cursor: pointer; }
 .np-bar::before {
     content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 5px;
-    transform: translateY(-50%); border-radius: 3px; background: rgba(255, 255, 255, .12);
+    transform: translateY(-50%); border-radius: 3px; background: var(--scroll);
 }
 .np-bar span {
     position: absolute; left: 0; top: 50%; height: 5px; width: 0;
@@ -218,11 +414,11 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
     display: flex; align-items: center; gap: 10px; padding: 8px 10px;
     border-radius: 14px; cursor: pointer; transition: background .2s;
 }
-.row:hover { background: rgba(255, 255, 255, .06); }
-.row.active { background: rgba(169, 196, 255, .14); }
+.row:hover { background: var(--chip); }
+.row.active { background: var(--active-row); }
 .row .thumb {
     width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-    display: grid; place-items: center; background: rgba(255, 255, 255, .08);
+    display: grid; place-items: center; background: var(--chip-strong);
 }
 .row .thumb svg { width: 18px; height: 18px; fill: var(--primary); }
 .row .meta { flex: 1; min-width: 0; }
@@ -235,7 +431,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .video-layer { position: fixed; inset: 0; z-index: 80; display: none; }
 .video-layer.open { display: block; }
 .video-backdrop {
-    position: absolute; inset: 0; background: rgba(4, 5, 9, .66);
+    position: absolute; inset: 0; background: var(--scrim);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     opacity: 0; transition: opacity .35s; display: none;
 }
@@ -243,7 +439,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .video-layer.mini { pointer-events: none; }
 .video-win {
     position: absolute; display: flex; flex-direction: column; min-height: 0;
-    background: rgba(18, 21, 31, .92);
+    background: var(--panel);
     backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
     border: 1px solid var(--glass-border); border-radius: 24px; overflow: hidden;
     box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
@@ -264,7 +460,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .vw-player video { width: 100%; max-height: 62vh; display: block; background: #000; }
 .vw-convert {
     display: none; padding: 18px 20px 20px; color: var(--text);
-    background: rgba(10, 12, 20, .92); border-top: 1px solid var(--glass-border);
+    background: var(--chip-strong); border-top: 1px solid var(--glass-border);
 }
 .vw-player.converting video { display: none; }
 .vw-player.converting .vw-convert { display: block; }
@@ -272,7 +468,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .vw-convert-sub { font-size: .74rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 .vw-convert-bar {
     height: 6px; margin-top: 12px; border-radius: 99px; overflow: hidden;
-    background: rgba(255, 255, 255, .12);
+    background: var(--scroll);
 }
 .vw-convert-bar span {
     display: block; width: 0; height: 100%; border-radius: 99px;
@@ -285,19 +481,19 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 .vcard {
     position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 110px;
     padding: 14px; border-radius: 16px; cursor: pointer; text-align: left; color: var(--text);
-    font: inherit; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .06);
+    font: inherit; background: var(--chip); border: 1px solid var(--glass-border);
     transition: .2s;
 }
-.vcard:hover { background: rgba(255, 255, 255, .09); }
+.vcard:hover { background: var(--chip-hover); }
 .vcard.active { border-color: var(--primary); }
 .vcard.add {
     align-items: center; justify-content: center; color: var(--muted);
-    border: 1.5px dashed rgba(169, 196, 255, .35);
+    border: 1.5px dashed var(--drop-tint);
 }
 .vcard.add svg { width: 22px; height: 22px; fill: var(--primary); }
 .vc-icon {
     width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-    background: rgba(169, 196, 255, .14);
+    background: var(--active-tint);
 }
 .vc-icon svg { width: 20px; height: 20px; fill: var(--primary); }
 .vc-name { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: auto; }
@@ -306,7 +502,7 @@ body.drawing.tool-disappearing .page canvas.ink { cursor: crosshair; }
 
 .drop-hint {
     position: fixed; inset: 14px; z-index: 90; display: none; align-items: center; justify-content: center;
-    border: 2px dashed var(--primary); border-radius: 28px; background: rgba(10, 12, 20, .6);
+    border: 2px dashed var(--primary); border-radius: 28px; background: var(--scrim);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     color: var(--primary); font-size: 1.2rem; font-weight: 600; pointer-events: none;
 }
@@ -319,7 +515,7 @@ body.dragging .drop-hint { display: flex; }
 .loading.show { display: grid; }
 .spinner {
     width: 46px; height: 46px; border-radius: 50%;
-    border: 4px solid rgba(255, 255, 255, .12); border-top-color: var(--primary);
+    border: 4px solid var(--scroll); border-top-color: var(--primary);
     animation: spin 0.9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -327,23 +523,44 @@ body.dragging .drop-hint { display: flex; }
 .toast {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
     z-index: 100; padding: 10px 18px; border-radius: 14px; font-size: .85rem;
-    background: rgba(30, 33, 46, .9); border: 1px solid var(--glass-border);
+    background: var(--surface); border: 1px solid var(--glass-border);
     backdrop-filter: blur(20px); transition: transform .3s;
     pointer-events: none;
 }
 .toast.show { transform: translateX(-50%) translateY(0); }
 
+.confirm-wrap {
+    position: fixed; inset: 0; z-index: 120; display: none; place-items: center;
+    background: var(--scrim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.confirm-wrap.show { display: grid; }
+.confirm {
+    width: min(370px, calc(100vw - 40px)); padding: 24px; border-radius: 22px;
+    background: var(--drawer); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+    animation: pop .2s ease;
+}
+.confirm h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; }
+.confirm p { color: var(--muted); font-size: .88rem; line-height: 1.55; }
+.confirm-actions { display: flex; gap: 8px; margin-top: 20px; }
+.confirm-actions button {
+    flex: 1; height: 42px; border-radius: 13px; cursor: pointer; font: inherit; font-weight: 600;
+    border: 1px solid var(--glass-border); background: var(--chip); color: var(--text);
+}
+.confirm-actions button:hover { background: var(--chip-hover); }
+.confirm-actions .ok { background: var(--danger); border-color: transparent; color: #2a0710; }
+.confirm-actions .ok:hover { filter: brightness(1.06); background: var(--danger); }
+
 .mode-select {
     height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--glass-border);
-    background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: .8rem; cursor: pointer;
+    background: var(--field); color: var(--text); font: inherit; font-size: .8rem; cursor: pointer;
 }
 .mode-select:focus { outline: none; border-color: var(--primary); }
-.mode-select option { background: #1e212e; color: var(--text); }
+.mode-select option { background: var(--drawer); color: var(--text); }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .25); }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
 
 @media (max-width: 760px) {
     .brand, .zoom-label, #viewMode { display: none; }
@@ -354,7 +571,10 @@ body.dragging .drop-hint { display: flex; }
     .topbar::-webkit-scrollbar { display: none; }
     .topbar > * { flex-shrink: 0; }
     .spacer { min-width: 8px; }
-    .tool-panel { top: 84px; right: 14px; }
+    .tool-panel, .theme-panel { top: 84px; right: 14px; }
+    .page-nav { width: 46px; height: 46px; }
+    .page-nav.prev { left: 10px; }
+    .page-nav.next { right: 10px; }
 }
 </style>
 </head>
@@ -397,12 +617,13 @@ body.dragging .drop-hint { display: flex; }
         </select>
     </div>
 
-    <button class="icon-btn" id="videoBtn" title="Videos" aria-label="Videos" data-icon="movie"></button>
-    <button class="icon-btn" id="openPdfBtn" title="Open PDF" aria-label="Open PDF" data-icon="folder"></button>
+    <button class="icon-btn" id="themeBtn" title="Theme" aria-label="Theme" data-icon="theme"></button>
     <button class="icon-btn danger hidden" id="closePdfBtn" title="Close PDF" aria-label="Close PDF" data-icon="close"></button>
 </header>
 
 <main class="main">
+    <button class="page-nav prev hidden" id="pageNavPrev" title="Previous page" aria-label="Previous page" data-icon="chevronLeft"></button>
+    <button class="page-nav next hidden" id="pageNavNext" title="Next page" aria-label="Next page" data-icon="chevronRight"></button>
     <div class="pdf-view hidden" id="pdfView"><div class="pages" id="pages"></div></div>
     <section class="empty" id="empty">
         <div class="drop-card">
@@ -422,7 +643,13 @@ body.dragging .drop-hint { display: flex; }
     </div>
     <div class="drawer-body">
         <div class="section">
-            <div class="section-title"><span>Audio</span><span id="audioCount"></span></div>
+            <div class="section-title">
+                <span>Audio</span>
+                <div class="section-tools">
+                    <span id="audioCount"></span>
+                    <button class="clear-all hidden" id="clearAudio" data-clear="audio">Clear all</button>
+                </div>
+            </div>
             <div class="dropbox" id="audioDrop">
                 <div class="thumb" data-icon-box="music"></div>
                 <div>
@@ -445,7 +672,13 @@ body.dragging .drop-hint { display: flex; }
             <div class="list" id="audioList"></div>
         </div>
         <div class="section">
-            <div class="section-title"><span>Videos</span><span id="videoCount"></span></div>
+            <div class="section-title">
+                <span>Videos</span>
+                <div class="section-tools">
+                    <span id="videoCount"></span>
+                    <button class="clear-all hidden" id="clearVideo" data-clear="video">Clear all</button>
+                </div>
+            </div>
             <div class="dropbox" id="videoDrop">
                 <div class="thumb" data-icon-box="movie"></div>
                 <div>
@@ -456,7 +689,19 @@ body.dragging .drop-hint { display: flex; }
             <div class="list" id="videoList"></div>
         </div>
         <div class="section">
-            <div class="section-title"><span>Recent PDFs</span></div>
+            <div class="section-title">
+                <span>Recent PDFs</span>
+                <div class="section-tools">
+                    <button class="clear-all hidden" id="clearPdf" data-clear="pdf">Clear all</button>
+                </div>
+            </div>
+            <div class="dropbox" id="pdfDrop">
+                <div class="thumb" data-icon-box="doc"></div>
+                <div>
+                    <strong>Add PDF</strong>
+                    <div class="muted sub">Click to browse or drop files</div>
+                </div>
+            </div>
             <div class="list" id="recentList"></div>
         </div>
     </div>
@@ -487,22 +732,49 @@ body.dragging .drop-hint { display: flex; }
 </div>
 
 <div class="tool-panel" id="toolPanel" role="toolbar" aria-label="Drawing tools">
-    <div class="tool-label">Tools</div>
-    <div class="tool-row">
-        <button class="icon-btn sm" id="toolPen" title="Pen" aria-label="Pen" aria-pressed="true" data-icon="pen"></button>
-        <button class="icon-btn sm" id="toolDisappearing" title="Disappearing pen — ink fades away after a few seconds" aria-label="Disappearing pen" aria-pressed="false" data-icon="penFade"></button>
-        <button class="icon-btn sm" id="toolHighlighter" title="Highlighter" aria-label="Highlighter" aria-pressed="false" data-icon="highlighter"></button>
-        <button class="icon-btn sm" id="toolEraser" title="Eraser" aria-label="Eraser" aria-pressed="false" data-icon="eraser"></button>
+    <div class="tool-mini" id="toolMini" title="Open drawing tools">
+        <span id="toolMiniIcon"></span>
+        <span class="mini-dot" id="toolMiniDot"></span>
     </div>
-    <div class="tool-label">Pen colour</div>
-    <div class="tool-swatches" id="penSwatches"></div>
-    <div class="tool-label">Disappearing pen colour</div>
-    <div class="tool-swatches wrap" id="disappearingSwatches"></div>
-    <div class="tool-label">Highlighter colour</div>
-    <div class="tool-swatches" id="highlighterSwatches"></div>
-    <div class="tool-actions">
-        <button class="icon-btn sm" id="inkUndo" title="Undo" aria-label="Undo" data-icon="undo"></button>
-        <button class="icon-btn sm danger" id="inkClear" title="Clear page" aria-label="Clear page" data-icon="clear"></button>
+    <div class="tool-full">
+        <div class="tool-head">
+            <div class="tool-label">Tools</div>
+            <button class="icon-btn sm" id="toolMinimize" title="Minimize — keeps drawing active" aria-label="Minimize drawing tools" data-icon="minus"></button>
+        </div>
+        <div class="tool-grid">
+            <button class="icon-btn sm" id="toolPen" title="Pen" aria-label="Pen" aria-pressed="true" data-icon="pen"></button>
+            <button class="icon-btn sm" id="toolDisappearing" title="Disappearing pen — ink fades away after a few seconds" aria-label="Disappearing pen" aria-pressed="false" data-icon="penFade"></button>
+            <button class="icon-btn sm" id="toolHighlighter" title="Highlighter" aria-label="Highlighter" aria-pressed="false" data-icon="highlighter"></button>
+            <button class="icon-btn sm" id="toolEraser" title="Eraser" aria-label="Eraser" aria-pressed="false" data-icon="eraser"></button>
+        </div>
+        <div class="tool-label" id="inkColorLabel">Pen colour</div>
+        <div class="tool-swatches" id="inkSwatches"></div>
+        <div class="tool-label hidden" id="inkSizeLabel">Highlighter size</div>
+        <div class="tool-row sizes hidden" id="inkSizeRow">
+            <button class="size-btn" data-w="0.022" title="Fine highlighter">Fine</button>
+            <button class="size-btn" data-w="0.034" title="Medium highlighter">Med</button>
+            <button class="size-btn" data-w="0.046" title="Wide highlighter">Wide</button>
+        </div>
+        <div class="tool-actions">
+            <button class="icon-btn sm" id="inkUndo" title="Undo" aria-label="Undo" data-icon="undo"></button>
+            <button class="icon-btn sm danger" id="inkClear" title="Clear page" aria-label="Clear page" data-icon="clear"></button>
+        </div>
+    </div>
+</div>
+
+<div class="theme-panel" id="themePanel" role="dialog" aria-label="Theme">
+    <div class="tool-label">Theme</div>
+    <div class="theme-grid" id="themeGrid"></div>
+</div>
+
+<div class="confirm-wrap" id="confirmWrap" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm">
+        <h3 id="confirmTitle">Are you sure?</h3>
+        <p id="confirmText"></p>
+        <div class="confirm-actions">
+            <button id="confirmCancel">Cancel</button>
+            <button class="ok" id="confirmOk">Clear all</button>
+        </div>
     </div>
 </div>
 
@@ -524,6 +796,9 @@ const ICONS = {
     pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
     prev: 'M6 6h2v12H6zm3.5 6l8.5 6V6z',
     next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
+    chevronLeft: 'M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z',
+    chevronRight: 'M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z',
+    theme: 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
     plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
     minus: 'M19 13H5v-2h14v2z',
     close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
@@ -605,6 +880,49 @@ const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isAudio = f => /^audio\//.test(f.type) || /\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f.name);
 const isVideo = f => /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v|ogv|avi|divx|mpg|mpeg|m2v|ts|mts|m2ts|wmv|flv|f4v|vob|3gp|3g2|asf|rm|rmvb|ogm|mxf)$/i.test(f.name);
 
+// ---------- Themes ----------
+const THEMES = [
+    { id: 'midnight', name: 'Midnight', preview: ['#0b0d14', '#a9c4ff'] },
+    { id: 'dusk', name: 'Dusk', preview: ['#150f24', '#cbb2ff'] },
+    { id: 'ocean', name: 'Ocean', preview: ['#04121a', '#7fe3ff'] },
+    { id: 'paper', name: 'Paper', preview: ['#f2f3f7', '#2f6bff'] },
+    { id: 'sepia', name: 'Sepia', preview: ['#f4ece0', '#a4642a'] },
+    { id: 'contrast', name: 'Contrast', preview: ['#000000', '#ffd400'] }
+];
+
+function applyTheme(id, save = true) {
+    if (!THEMES.some(t => t.id === id)) id = 'midnight';
+    document.documentElement.dataset.theme = id;
+    if (save) { try { localStorage.setItem('readerTheme', id); } catch (e) {} }
+    $('themeGrid').querySelectorAll('.theme-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.theme === id));
+}
+
+function buildThemeGrid() {
+    const g = $('themeGrid');
+    g.innerHTML = '';
+    THEMES.forEach(t => {
+        const b = document.createElement('button');
+        b.className = 'theme-btn';
+        b.dataset.theme = t.id;
+        b.innerHTML = '<span class="theme-dot"></span><span class="theme-name"></span>';
+        b.querySelector('.theme-dot').style.background =
+            `linear-gradient(135deg, ${t.preview[0]} 50%, ${t.preview[1]} 50%)`;
+        b.querySelector('.theme-name').textContent = t.name;
+        b.addEventListener('click', () => applyTheme(t.id));
+        g.appendChild(b);
+    });
+}
+
+$('themeBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    $('themePanel').classList.toggle('open');
+});
+document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#themePanel, #themeBtn')) return;
+    $('themePanel').classList.remove('open');
+});
+
 // ---------- Library ----------
 async function refreshLibrary() {
     if (!db) return;
@@ -658,11 +976,58 @@ async function removeItem(id, type) {
     refreshLibrary();
 }
 
+// ---------- Confirmation dialog ----------
+let confirmResolve = null;
+function askConfirm(title, text, okLabel) {
+    $('confirmTitle').textContent = title;
+    $('confirmText').textContent = text;
+    $('confirmOk').textContent = okLabel || 'Clear all';
+    $('confirmWrap').classList.add('show');
+    return new Promise(res => { confirmResolve = res; });
+}
+function closeConfirm(value) {
+    $('confirmWrap').classList.remove('show');
+    if (confirmResolve) { confirmResolve(value); confirmResolve = null; }
+}
+$('confirmCancel').addEventListener('click', () => closeConfirm(false));
+$('confirmOk').addEventListener('click', () => closeConfirm(true));
+$('confirmWrap').addEventListener('click', e => {
+    if (e.target === $('confirmWrap')) closeConfirm(false);
+});
+
+// ---------- Clearing whole categories ----------
+const CLEAR_INFO = {
+    audio: { title: 'Clear all audio?', text: 'This removes every audio track from the library. This cannot be undone.', toast: 'All audio removed' },
+    video: { title: 'Clear all videos?', text: 'This removes every video from the library. This cannot be undone.', toast: 'All videos removed' },
+    pdf: { title: 'Clear recent PDFs?', text: 'This removes every saved PDF from the library. This cannot be undone.', toast: 'All PDFs removed' }
+};
+
+async function clearCategory(type) {
+    const info = CLEAR_INFO[type];
+    const all = await dbGetAll();
+    const ids = all.filter(r => r.type === type).map(r => r.id);
+    if (!ids.length) return;
+    const ok = await askConfirm(info.title, info.text, 'Clear all');
+    if (!ok) return;
+    if (type === 'audio') stopAudio();
+    if (type === 'video') { currentVideoId = null; setVideoMode('closed'); }
+    if (type === 'pdf') closePdf();
+    for (const id of ids) {
+        if (urlCache[id]) { URL.revokeObjectURL(urlCache[id]); delete urlCache[id]; }
+        await dbDelete(id);
+    }
+    await refreshLibrary();
+    showToast(info.toast);
+}
+document.querySelectorAll('.clear-all').forEach(b =>
+    b.addEventListener('click', () => clearCategory(b.dataset.clear)));
+
 // ---------- Audio ----------
 function renderAudioList() {
     const list = $('audioList');
     list.innerHTML = '';
     $('audioCount').textContent = audioList.length ? audioList.length + (audioList.length === 1 ? ' track' : ' tracks') : '';
+    $('clearAudio').classList.toggle('hidden', !audioList.length);
     if (!audioList.length) {
         list.innerHTML = '<div class="empty-text">No audio yet. Add files above.</div>';
         return;
@@ -774,7 +1139,6 @@ $('volume').addEventListener('input', e => { audio.volume = +e.target.value; });
 function setVideoMode(mode) {
     const layer = $('videoLayer');
     layer.className = mode === 'closed' ? 'video-layer' : 'video-layer open ' + mode;
-    $('videoBtn').classList.toggle('active', mode !== 'closed');
     if (mode === 'closed') videoEl.pause();
 }
 
@@ -809,6 +1173,7 @@ function renderVideoList() {
     if (!list) return;
     list.innerHTML = '';
     $('videoCount').textContent = videoList.length ? videoList.length + (videoList.length === 1 ? ' video' : ' videos') : '';
+    $('clearVideo').classList.toggle('hidden', !videoList.length);
     if (!videoList.length) {
         list.innerHTML = '<div class="empty-text">No videos yet. Add files above.</div>';
         return;
@@ -902,10 +1267,6 @@ videoEl.addEventListener('error', () => {
     if (convertedOnce.has(id) || !isRescuableVideo(name)) return;
     videoEl.dataset.converting = '1';
     startConversion(id, name).finally(() => { delete videoEl.dataset.converting; });
-});
-$('videoBtn').addEventListener('click', () => {
-    if ($('videoLayer').classList.contains('spot')) minimizeVideo();
-    else setVideoMode('spot');
 });
 $('vwMin').addEventListener('click', minimizeVideo);
 $('vwMax').addEventListener('click', () => setVideoMode('spot'));
@@ -1179,6 +1540,7 @@ async function openPdfById(id) {
     await fitScale();
     renderPdf();
     renderRecent();
+    updatePageNav();
 }
 
 function closePdf() {
@@ -1195,6 +1557,7 @@ function closePdf() {
     $('brand').textContent = 'Reader';
     document.title = 'Reader';
     renderRecent();
+    updatePageNav();
 }
 
 // Pages shown together for the current view
@@ -1318,7 +1681,10 @@ async function renderPdf() {
 
 // ---------- Drawing over the page (session only) ----------
 const PEN_COLORS = ['#e5484d', '#2f6bff', '#1f9e63', '#20242e'];
-const HIGHLIGHT_COLORS = ['#ffe45c', '#8bf08b', '#ff9dd1', '#8fd3ff'];
+const HIGHLIGHT_COLORS = [
+    '#ffe45c', '#8bf08b', '#ff9dd1', '#8fd3ff',
+    '#ffb86b', '#c9a7ff', '#7ef0d6', '#ff8f8f'
+];
 // The disappearing pen also gets a soft "glow" ink, which looks like it is
 // evaporating as it fades out.
 const FADE_COLORS = ['#e5484d', '#2f6bff', '#1f9e63', '#20242e', '#b46bff'];
@@ -1327,6 +1693,17 @@ const inkTools = {
     disappearing: { width: 0.0028, alpha: 1,   colors: FADE_COLORS,      color: FADE_COLORS[0] },
     highlighter: { width: 0.034,  alpha: 0.32, colors: HIGHLIGHT_COLORS, color: HIGHLIGHT_COLORS[0] },
     eraser:      { width: 0.03,   alpha: 1,    colors: [],               color: null }
+};
+const INK_LABELS = {
+    pen: 'Pen colour',
+    disappearing: 'Fading pen colour',
+    highlighter: 'Highlighter colour'
+};
+const INK_ICONS = {
+    pen: 'pen',
+    disappearing: 'penFade',
+    highlighter: 'highlighter',
+    eraser: 'eraser'
 };
 // How long disappearing ink stays fully visible, and how long it then takes to
 // fade out of existence (milliseconds). Total life = FADE_DELAY + FADE_TIME.
@@ -1693,21 +2070,42 @@ function clearInkPage() {
     if (!did) showToast('Nothing to clear');
 }
 
-function buildSwatches(el, colors, tool) {
+// The panel shows only the colours of the tool in hand, in a single vertical
+// column, so the menu stays narrow and never mixes the palettes together.
+function renderInkSwatches() {
+    const tool = inkTools[inkTool];
+    const el = $('inkSwatches');
     el.innerHTML = '';
-    colors.forEach(c => {
-        const b = document.createElement('button');
-        b.className = 'swatch';
-        b.style.background = c;
-        b.title = c;
-        b.setAttribute('aria-label', 'Colour ' + c);
-        b.dataset.color = c;
-        b.addEventListener('click', () => {
-            inkTools[tool].color = c;
-            setInkTool(tool);
+    const hasColors = tool.colors.length > 0;
+    $('inkColorLabel').classList.toggle('hidden', !hasColors);
+    el.classList.toggle('hidden', !hasColors);
+    const sizeRow = $('inkSizeRow'), sizeLabel = $('inkSizeLabel');
+    const showSize = inkTool === 'highlighter';
+    sizeRow.classList.toggle('hidden', !showSize);
+    sizeLabel.classList.toggle('hidden', !showSize);
+    if (hasColors) {
+        $('inkColorLabel').textContent = INK_LABELS[inkTool];
+        tool.colors.forEach(c => {
+            const b = document.createElement('button');
+            b.className = 'swatch';
+            b.style.background = c;
+            b.title = c;
+            b.setAttribute('aria-label', 'Colour ' + c);
+            b.dataset.color = c;
+            if (c === tool.color) b.classList.add('active');
+            b.addEventListener('click', () => {
+                inkTools[inkTool].color = c;
+                setInkTool(inkTool);
+            });
+            el.appendChild(b);
         });
-        el.appendChild(b);
-    });
+    }
+    if (showSize) {
+        sizeRow.querySelectorAll('.size-btn').forEach(b =>
+            b.classList.toggle('active', +b.dataset.w === tool.width));
+    }
+    $('toolMiniIcon').innerHTML = svg(INK_ICONS[inkTool]);
+    $('toolMiniDot').style.background = tool.color || 'transparent';
 }
 
 function setInkTool(tool) {
@@ -1718,18 +2116,32 @@ function setInkTool(tool) {
         $(id).classList.toggle('active', t === tool);
         $(id).setAttribute('aria-pressed', String(t === tool));
     });
-    $('penSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.pen.color));
-    $('disappearingSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.disappearing.color));
-    $('highlighterSwatches').querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === inkTools.highlighter.color));
+    renderInkSwatches();
 }
 
 function setToolPanel(open) {
-    $('toolPanel').classList.toggle('open', open);
+    const panel = $('toolPanel');
+    if (open) {
+        panel.classList.add('open');
+        panel.classList.remove('mini');
+        document.body.classList.add('drawing');
+        setInkTool(inkTool);
+    } else {
+        panel.classList.remove('open', 'mini');
+        document.body.classList.remove('drawing');
+    }
     $('drawBtn').classList.toggle('active', open);
     $('drawBtn').setAttribute('aria-pressed', String(open));
-    document.body.classList.toggle('drawing', open);
-    if (open) setInkTool(inkTool);
     kickFadeLoop();
+}
+
+// Shrinking to the floating pen keeps drawing switched on: the tool stays in
+// use while only the little rounded square remains on screen.
+function minimizeToolPanel() {
+    const panel = $('toolPanel');
+    if (!panel.classList.contains('open')) return;
+    panel.classList.add('mini');
+    renderInkSwatches();
 }
 
 // ---------- Animating the disappearing ink ----------
@@ -1769,23 +2181,44 @@ function fadeTick() {
     if (still.size) fadeFrame = requestAnimationFrame(fadeTick);
 }
 
-$('penSwatches').addEventListener('pointerdown', e => e.stopPropagation());
-$('disappearingSwatches').addEventListener('pointerdown', e => e.stopPropagation());
-buildSwatches($('penSwatches'), PEN_COLORS, 'pen');
-buildSwatches($('disappearingSwatches'), FADE_COLORS, 'disappearing');
-buildSwatches($('highlighterSwatches'), HIGHLIGHT_COLORS, 'highlighter');
-setInkTool('pen');
+$('inkSwatches').addEventListener('pointerdown', e => e.stopPropagation());
 $('toolPen').addEventListener('click', () => setInkTool('pen'));
 $('toolDisappearing').addEventListener('click', () => setInkTool('disappearing'));
 $('toolHighlighter').addEventListener('click', () => setInkTool('highlighter'));
 $('toolEraser').addEventListener('click', () => setInkTool('eraser'));
 $('inkUndo').addEventListener('click', undoInk);
 $('inkClear').addEventListener('click', clearInkPage);
-$('drawBtn').addEventListener('click', () => setToolPanel(!$('toolPanel').classList.contains('open')));
+$('drawBtn').addEventListener('click', () => {
+    const panel = $('toolPanel');
+    if (panel.classList.contains('open')) setToolPanel(false);
+    else setToolPanel(true);
+});
+$('toolMinimize').addEventListener('click', minimizeToolPanel);
+$('toolMini').addEventListener('click', () => {
+    $('toolPanel').classList.remove('mini');
+    renderInkSwatches();
+});
+$('inkSizeRow').querySelectorAll('.size-btn').forEach(b => {
+    b.addEventListener('click', () => {
+        inkTools.highlighter.width = +b.dataset.w;
+        renderInkSwatches();
+    });
+});
 
 document.addEventListener('pointermove', e => { if (activeInk) onInkMove(e); });
 document.addEventListener('pointerup', onInkUp);
 document.addEventListener('pointercancel', onInkUp);
+
+// ---------- Page navigation (single page view) ----------
+function updatePageNav() {
+    const show = !!pdfDoc && pageView === 'single';
+    $('pageNavPrev').classList.toggle('hidden', !show);
+    $('pageNavNext').classList.toggle('hidden', !show);
+    if (show) {
+        $('pageNavPrev').disabled = currentPage <= 1;
+        $('pageNavNext').disabled = currentPage >= totalPages;
+    }
+}
 
 function goToPage(p) {
     if (!pdfDoc || p < 1 || p > totalPages) return;
@@ -1793,6 +2226,7 @@ function goToPage(p) {
     $('pageInput').value = p;
     renderPdf();
     $('pdfView').scrollTop = 0;
+    updatePageNav();
 }
 
 function step(dir) {
@@ -1810,6 +2244,9 @@ function step(dir) {
     if (t !== cur && t >= 1 && t <= totalPages) goToPage(t);
 }
 
+$('pageNavPrev').addEventListener('click', () => step(-1));
+$('pageNavNext').addEventListener('click', () => step(1));
+
 $('viewMode').addEventListener('change', async e => {
     if (!pdfDoc) return;
     pageView = e.target.value;
@@ -1818,12 +2255,14 @@ $('viewMode').addEventListener('change', async e => {
     $('pageInput').value = currentPage;
     await fitScale();
     renderPdf();
+    updatePageNav();
 });
 
 // ---------- Recent PDFs ----------
 function renderRecent() {
     const l = $('recentList');
     l.innerHTML = '';
+    $('clearPdf').classList.toggle('hidden', !recentPdfs.length);
     if (!recentPdfs.length) {
         l.innerHTML = '<div class="empty-text">Opened PDFs appear here.</div>';
         return;
@@ -1866,6 +2305,19 @@ $('audioInput').addEventListener('change', e => {
     e.target.value = '';
 });
 
+const pdfDrop = $('pdfDrop');
+pdfDrop.addEventListener('click', () => $('pdfInput').click());
+pdfDrop.addEventListener('dragover', e => { e.preventDefault(); pdfDrop.classList.add('drag'); });
+pdfDrop.addEventListener('dragleave', () => pdfDrop.classList.remove('drag'));
+pdfDrop.addEventListener('drop', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    pdfDrop.classList.remove('drag');
+    dragDepth = 0;
+    document.body.classList.remove('dragging');
+    handleFiles(Array.from(e.dataTransfer.files).filter(isPdf));
+});
+
 // ---------- Global drag & drop ----------
 let dragDepth = 0;
 const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
@@ -1890,7 +2342,6 @@ window.addEventListener('drop', e => {
 });
 
 // ---------- Buttons ----------
-$('openPdfBtn').addEventListener('click', () => $('pdfInput').click());
 $('emptyOpen').addEventListener('click', () => $('pdfInput').click());
 $('pdfInput').addEventListener('change', e => {
     if (e.target.files.length) handleFiles(Array.from(e.target.files).filter(isPdf));
@@ -1929,6 +2380,8 @@ document.addEventListener('wheel', e => {
 // ---------- Keyboard ----------
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+        if ($('confirmWrap').classList.contains('show')) { closeConfirm(false); return; }
+        if ($('themePanel').classList.contains('open')) { $('themePanel').classList.remove('open'); return; }
         if ($('toolPanel').classList.contains('open')) setToolPanel(false);
         else if ($('drawer').classList.contains('open')) closeDrawer();
         else if ($('videoLayer').classList.contains('spot')) minimizeVideo();
@@ -1949,6 +2402,11 @@ document.addEventListener('keydown', e => {
 
 // ---------- Init ----------
 (async function init() {
+    buildThemeGrid();
+    let saved = 'midnight';
+    try { saved = localStorage.getItem('readerTheme') || 'midnight'; } catch (e) {}
+    applyTheme(saved, false);
+    setInkTool('pen');
     try {
         db = await openDB();
         await refreshLibrary();
